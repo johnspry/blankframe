@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Share an idea or opinion
+    url: https://github.com/johnspry/blankframe/discussions
+    about: Thoughts on the idea, the design or the docs are best as a discussion.
+  - name: Report a security problem
+    url: https://github.com/johnspry/blankframe/security/advisories/new
+    about: Please report vulnerabilities privately.

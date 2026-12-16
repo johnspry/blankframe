@@ -1,0 +1,85 @@
+# Fly.io config for the hosted demo. See DEPLOY.md.
+# If you pick another app name, change every "blankframe-demo" below (four places).
+app = "blankframe-demo"
+primary_region = "lhr"
+
+[build]
+  [build.args]
+    NEXT_PUBLIC_BF_APPS_HOST = "blankframe-demo.fly.dev"
+
+[env]
+  BF_HOST_ORIGIN = "https://blankframe-demo.fly.dev"
+  BF_PUBLIC_HOST = "blankframe-demo.fly.dev"
+  BF_ALLOW_LOCAL_APPS = "false"
+
+# BlankFrame itself, on the normal web ports.
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+
+# Echo: its own origin, https://blankframe-demo.fly.dev:4001
+[[services]]
+  internal_port = 4001
+  protocol = "tcp"
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  [[services.ports]]
+    port = 4001
+    handlers = ["tls", "http"]
+
+# Trip planner: its own origin, https://blankframe-demo.fly.dev:4002
+[[services]]
+  internal_port = 4002
+  protocol = "tcp"
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  [[services.ports]]
+    port = 4002
+    handlers = ["tls", "http"]
+
+# Notes: its own origin, https://blankframe-demo.fly.dev:4003
+[[services]]
+  internal_port = 4003
+  protocol = "tcp"
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  [[services.ports]]
+    port = 4003
+    handlers = ["tls", "http"]
+
+# Night Deck agent: its own origin, https://blankframe-demo.fly.dev:4004
+[[services]]
+  internal_port = 4004
+  protocol = "tcp"
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  [[services.ports]]
+    port = 4004
+    handlers = ["tls", "http"]
+
+# Night Deck page: its own origin, https://blankframe-demo.fly.dev:4005
+[[services]]
+  internal_port = 4005
+  protocol = "tcp"
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  [[services.ports]]
+    port = 4005
+    handlers = ["tls", "http"]
+
+# Calendar: its own origin, https://blankframe-demo.fly.dev:4006
+[[services]]
+  internal_port = 4006
+  protocol = "tcp"
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  [[services.ports]]
+    port = 4006
+    handlers = ["tls", "http"]

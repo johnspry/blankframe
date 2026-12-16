@@ -1,0 +1,87 @@
+/* Prose for the docs pages. Kept here so the frame's styles stay untouched. */
+.docs p {
+  margin: 0.75rem 0;
+  line-height: 1.7;
+}
+.docs h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 2.25rem 0 0.75rem;
+}
+.docs h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.5rem;
+}
+.docs ul,
+.docs ol:not(.docs-steps) {
+  margin: 0.75rem 0;
+  padding-left: 1.4rem;
+  line-height: 1.7;
+}
+.docs ul {
+  list-style: disc;
+}
+.docs ol:not(.docs-steps) {
+  list-style: decimal;
+}
+.docs a:not([class]) {
+  color: oklch(0.55 0.2 260);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.docs :not(pre) > code {
+  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  font-size: 0.875em;
+  background: var(--muted);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+}
+.docs pre code {
+  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
+}
+.docs table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.9rem;
+}
+.docs th,
+.docs td {
+  border-bottom: 1px solid var(--border);
+  padding: 0.5rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.docs th {
+  font-weight: 600;
+}
+.docs-more summary::-webkit-details-marker {
+  display: none;
+}
+.docs-more > div > :first-child {
+  margin-top: 0;
+}
+.docs-steps {
+  counter-reset: step;
+  list-style: none;
+  padding: 0;
+}
+.docs-step {
+  counter-increment: step;
+}
+.docs-step::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--muted);
+  color: var(--foreground);
+}

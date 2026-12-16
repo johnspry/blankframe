@@ -1,0 +1,20 @@
+name: Design question or proposal
+description: A specific change to the spec, sharing model or architecture.
+labels: [design]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's the problem?
+      description: What in the current design worries you, or what can't it do?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you change?
+  - type: input
+    id: refs
+    attributes:
+      label: Related sections
+      description: For example, "spec §10.1" or "sharing-model.md §5".
