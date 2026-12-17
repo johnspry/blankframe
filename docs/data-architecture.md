@@ -1,6 +1,6 @@
-# BlankFrame: User Data Architecture (Proposal 0.5)
+# BlankFrame: User Data Architecture (Proposal 0.6)
 
-**Status:** worked through one phase at a time. **Phases 1 and 2 are built** (0.5); Phases 3–6 are proposals.
+**Status:** worked through one phase at a time. **Phases 1 and 2 are built** (0.5); **Phase 3 is decided** (0.6); Phases 4–6 are proposals.
 **Date:** 2026-12-10
 **Relates to:** spec §3.2 (local-first), §7.5 (transcripts), §10 (User Context), §11 (grants and audit), §12.6 (Browser Memory), §13 (user-owned data).
 
@@ -12,6 +12,30 @@ The work is split into six phases. Each phase:
 - lists what it **keeps open on purpose**, so a later decision doesn't force earlier work to be redone.
 
 The phases are ordered by what each decision *locks in*. Decisions that shape the data come first, because everything else is built on them. Decisions about the server come late, because nothing earlier depends on them.
+
+## What people can count on
+
+These are the promises the design has to keep, in the words a person would use. Each phase from 3 onwards is checked against them. They come before the technical decisions: if a decision makes one of these harder to keep or to explain, the decision is wrong.
+
+1. **My data is on my device, and it's encrypted.**
+2. **Removing an app removes everything the frame kept about it,** including its conversations.
+3. **What I've learned about myself stays.** Memories and preferences that came from using an app stay in my profile after I remove the app.
+4. **My profile follows me to my other devices.**
+5. **It just works.** No passwords to manage, no unlocking every time, nothing technical to understand.
+
+How the phases keep them:
+
+| Promise | Kept by |
+|---|---|
+| 1. On my device, encrypted | Phase 1 (local-first), Phase 3 (encryption on the device) |
+| 2. Removing an app removes its data | Phase 1 (one compartment per install, deleted with the app); Phase 3 makes it final by destroying the app's key |
+| 3. What I've learned stays | Phase 1: memories live in the vault, not the app's compartment; their link back becomes "From a deleted conversation" |
+| 4. My profile follows me | Phase 4: a **locked copy** on the server that only the person's devices can open; Phase 6: passkeys unlock it on a new device |
+| 5. It just works | Phase 3: stays unlocked on the device (3.2); Phase 6: passkeys, which already sync through Apple or Google, instead of passwords |
+
+**"On my device" and "on my other devices" together.** The person's devices hold the data and the keys. To reach another device, BlankFrame keeps a locked copy that it stores but can never read, the way password managers and end-to-end encrypted messengers work. Signing in on a new device and confirming with Face ID or a fingerprint brings About you across. Without signing in, everything stays on the one device. If every device is lost, a recovery key saved once gets the person back in (6.2).
+
+**Words to use in the product.** "Stored on this device, encrypted." "When you remove an app, its history is gone for good." "A locked copy that only your devices can open." Not a general "secure" or "encrypted" badge that suggests more than this.
 
 ## Decision log
 
@@ -26,10 +50,11 @@ Answers are recorded here as each decision is made.
 | 2.1 | Export | Plain or encrypted by default | **Decided:** per export. Profile plain, with sensitive items left out unless ticked; history has encryption pre-ticked |
 | 2.2 | Export | How much to trust imported items | **Decided:** everything comes in private; one unticked tick at import keeps the file's sharing settings |
 | 2.3 | Export | What the history export includes | **Decided:** messages and threads only; a transparency report (grants, audit) comes later as its own export |
-| 3.1 | Encryption | Encrypt on the device at all? | Open |
-| 3.2 | Encryption | Stay unlocked by default? | Open |
-| 4.1 | Mirror | Store encrypted data on the server? (changes spec) | Open |
-| 4.2 | Mirror | What's backed up by default | Open |
+| 3.1 | Encryption | Encrypt on the device at all? | **Decided:** yes, for promises 1 and 2 and so the locked copy needs no re-encryption |
+| 3.2 | Encryption | Stay unlocked by default? | **Decided:** yes, with a device key; "lock when I close BlankFrame" comes with passkeys in Phase 6 |
+| 3.3 | Encryption | What stays readable without the key | **Decided:** only id, domain, compartment and revision; lookups are built in memory after unlocking |
+| 4.1 | Mirror | Store encrypted data on the server? (changes spec) | Open, **direction: yes** (promise 4) |
+| 4.2 | Mirror | What's backed up by default | Open, **direction:** About you (profile, preferences, memories); conversations stay on their device |
 | 4.3 | Mirror | Restore only, or several active devices | Open |
 | 5.1 | Context | What the model receives, per purpose | Open, recommendation in [sharing-model.md](sharing-model.md) |
 | 5.2 | Context | Who marks memories as sensitive | Open, recommendation revised in [sharing-model.md](sharing-model.md) |
@@ -374,28 +399,40 @@ Everything uses WebCrypto, so no new crypto dependency is needed.
 
 ### Decisions
 
-**3.1 Encrypt on the device at all?**
+**3.1 Encrypt on the device at all?** **Decided (2026-12-17): yes.**
 
-This protects against:
-- a stolen device that's locked;
-- copies of the browser profile, such as backups or disk images;
-- leftovers after deletion, thanks to crypto-shredding.
+It keeps promises 1 and 2:
+- **Removing an app is final.** Browsers don't wipe deleted data at once, so pieces can stay on disk for a while. Once the app's compartment key is destroyed, none of it can be read again (crypto-shredding).
+- **Data at rest is encrypted,** like a phone's built-in encryption: it protects what's stored, not someone using the computer while it's unlocked.
+- **Records are already sealed the way the locked copy would upload them,** so Phase 4 needs no re-encryption.
 
-It does **not** protect against malicious script running in the frame itself. The defence there is a strict content security policy on the host.
+What it doesn't protect against, for the record:
+- **Malicious script running in the frame itself.** The defence there is a strict content security policy on the host.
+- **A copy of the browser profile, while the device key unlocks automatically (3.2).** The browser keeps that key in the same profile folder as the data, so a full copy of the folder can read it. A stolen, locked device is already covered by the operating system's disk encryption. This narrows once a person chooses to lock with a passkey (Phase 6).
 
-The cost is unlock friction, and the risk of locking the user out (6.2).
+The product says only what's true: "Stored on this device, encrypted. When you remove an app, its history is gone for good."
 
-- **Recommendation: yes.** It's also the groundwork the mirror needs.
-- **If the answer is no:** this phase folds into Phase 4, and only uploads are encrypted.
+Considered: skipping it now and encrypting only the locked copy in Phase 4. Simpler, but removal would stop short of final for data on the device.
 
-**3.2 Stay unlocked by default?**
+**3.2 Stay unlocked by default?** **Decided (2026-12-17): yes.**
 
 | Option | Behaviour |
 |---|---|
-| **Stay unlocked on this device** (recommended) | A non-extractable device key unlocks automatically. A "lock when I close BlankFrame" setting is available. |
-| Lock every session | Safer; the user unlocks every time they open BlankFrame. |
+| **Stay unlocked on this device** (decided) | A non-extractable device key unlocks automatically, the way signing in to a computer unlocks its disk. |
+| Lock every session | Safer, and people would turn encryption off rather than unlock constantly (promise 5). |
 
-**Recommendation: stay unlocked.** Without it, people will turn encryption off rather than unlock constantly.
+- **"Lock when I close BlankFrame" comes in Phase 6,** with passkeys. Locking only means something with a real way to unlock, and then unlocking is a fingerprint, not a chore.
+- Phase 3 builds the `UnlockProvider` interface, the device key, and a mock unlock method for tests.
+
+**3.3 What stays readable without the key.** **Decided (2026-12-17): as little as possible.**
+
+To find a record, storage needs a few fields outside the encryption. Anything left readable shows to anyone with the files.
+- **Readable:** the record's id, its domain (vault or history), its compartment, and its revision. These are what a lookup needs, and they're bound into each record's encryption, so records can't be swapped between compartments or rolled back.
+- **Sealed:** everything else, including the record's kind, its timestamps and its labels.
+- **Lookups** (by kind, by thread, by date) are built in memory after unlocking. The data is small, so this is cheap.
+- **The cost:** a little work at startup, and retention clean-up waits until BlankFrame is unlocked, which with 3.2 is nearly always.
+
+Nobody using BlankFrame sees this choice, so it takes the safest option.
 
 ### Kept open on purpose
 
@@ -438,18 +475,21 @@ The cost is unlock friction, and the risk of locking the user out (6.2).
 
 ### Decisions
 
-**4.1 Store encrypted data on the server at all?** *(changes spec §3.2 and §1.3)*
+**4.1 Store encrypted data on the server at all?** *(changes spec §3.2 and §1.3)* **Direction (2026-12-17): yes,** for promise 4. Still to confirm when Phase 4 starts, since it changes the spec. In the product it's "a locked copy that only your devices can open", and it needs signing in: without an account, everything stays on the one device.
 
 | Option | Trade-off |
 |---|---|
 | **Optional zero-knowledge mirror** (recommended) | The user can survive clearing browser data or losing a device. |
 | Stay purely local; file export only (Phase 2) | The most private option, and fragile: clearing browser data loses everything that wasn't exported. |
 
-**4.2 What's backed up by default.**
+**4.2 What's backed up by default.** **Direction (2026-12-17): About you** (profile, preferences and memories). Conversations stay on the device where they happened.
 - **Recommendation:** the vault is on. History is off, and the user turns it on per compartment.
+- This also keeps promise 2 simple: conversations aren't on the server, so removing an app doesn't need to reach it.
 - History is larger and more sensitive, so the user chooses which apps to back up.
 
 **4.3 Restore only, or several active devices.**
+
+Promise 4 reads as everyday use on more than one device, not only restoring after a loss. Highest `rev` per record already keeps two active devices roughly in step for About you, where each item is small and edited rarely. Check that against real use when Phase 4 starts.
 
 | Option | Behaviour |
 |---|---|
