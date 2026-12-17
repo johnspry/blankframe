@@ -184,7 +184,7 @@ function HomePage() {
           What BlankFrame keeps
         </h2>
         <p className="text-muted-foreground mt-1 text-[15px] leading-snug">
-          Two separate things, both kept on this device.
+          Two separate things, both stored on this device, encrypted.
         </p>
       </div>
 

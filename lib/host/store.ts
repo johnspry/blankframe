@@ -12,6 +12,12 @@ import { openDB, type IDBPDatabase } from "idb";
 import type { AppDescriptor } from "@/lib/bf/manifest";
 import type { MemoryItem, Preference, Profile } from "@/lib/bf/context";
 import type { SignatureStatus } from "@/lib/bf/card-signature";
+import {
+  DeviceKeyUnlock,
+  KeyRing,
+  type KeyStore,
+  type UnlockProvider,
+} from "@/lib/crypto/keys";
 import { HistoryStore } from "@/lib/data/history-store";
 import { VaultStore } from "@/lib/data/vault-store";
 import { sortableId } from "@/lib/data/ids";
@@ -131,8 +137,11 @@ export interface AssistantMessage {
 }
 
 const DB_NAME = "blankframe";
-/** v1 held everything; v2 keeps only `kv` and the data moves to the new databases. */
-const DB_VERSION = 2;
+/**
+ * v1 held everything; v2 keeps only `kv` and the data moves to the new
+ * databases; v3 adds `keys`: the device key and the wrapped Root Key (Phase 3).
+ */
+const DB_VERSION = 3;
 const LEGACY_STORES = [
   "apps",
   "grants",
@@ -148,20 +157,40 @@ const LEGACY_STORES = [
 export class HostStore {
   private constructor(
     private db: IDBPDatabase,
+    private keyRing: KeyRing,
     readonly vault: VaultStore,
     readonly history: HistoryStore,
   ) {}
 
-  static async open(name = DB_NAME): Promise<HostStore> {
+  /**
+   * Opens the stores, unlocked. By default the device key unlocks
+   * automatically (decision 3.2); tests pass another method.
+   */
+  static async open(
+    name = DB_NAME,
+    opts: { unlock?: (keys: KeyStore) => UnlockProvider } = {},
+  ): Promise<HostStore> {
     const db = await openDB(name, DB_VERSION, {
       upgrade(db) {
         if (!db.objectStoreNames.contains("kv")) db.createObjectStore("kv");
+        if (!db.objectStoreNames.contains("keys")) db.createObjectStore("keys");
       },
     });
+    const keys: KeyStore = {
+      get: async (k) => (await db.get("keys", k)) as never,
+      set: async (k, v) => {
+        await db.put("keys", v, k);
+      },
+    };
+    const keyRing = await KeyRing.unlock(
+      keys,
+      (opts.unlock ?? ((k) => new DeviceKeyUnlock(k)))(keys),
+    );
     const store = new HostStore(
       db,
-      await VaultStore.open(`${name}-vault`),
-      await HistoryStore.open(`${name}-history`),
+      keyRing,
+      await VaultStore.open(`${name}-vault`, keyRing),
+      await HistoryStore.open(`${name}-history`, keyRing),
     );
     await store.history.mergeDuplicates();
     await store.migrateV1();
@@ -170,9 +199,22 @@ export class HostStore {
   }
 
   close() {
+    this.keyRing.lock();
     this.db.close();
     this.vault.close();
     this.history.close();
+  }
+
+  /** While locked, nothing in the vault or the log can be read or written. */
+  get locked() {
+    return this.keyRing.locked;
+  }
+  /** Forgets every key in use (Phase 6 offers this as "lock when I close BlankFrame"). */
+  lock() {
+    this.keyRing.lock();
+  }
+  unlock(method: UnlockProvider) {
+    return this.keyRing.unlock(method);
   }
 
   /** Everything, as plain records: for the "Your data" panel and export. */

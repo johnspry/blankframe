@@ -16,6 +16,8 @@ test("Level 0 AG-UI app: one-tap sign-in delivers the profile, and an interrupt 
   const dialog = await install(page, "localhost:4001", "Echo");
   await expect(dialog.getByText("Uses its own AI")).toBeVisible();
   await dialog.getByRole("button", { name: "Add app" }).click();
+  // Wait for the app to open, as a person would, before typing to it.
+  await expect(bar(page)).toHaveAttribute("data-app", "Echo");
 
   await say(page, "hello");
   const log = page.getByTestId("chat-log");

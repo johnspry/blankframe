@@ -157,12 +157,12 @@ describe("migration from v1", () => {
     again.close();
   });
 
-  it("starts a fresh device with only the small key/value store", async () => {
+  it("starts a fresh device with only the small key/value store and its keys", async () => {
     const db = name();
     const store = await HostStore.open(db);
     store.close();
     const raw = await openDB(db);
-    expect([...raw.objectStoreNames]).toEqual(["kv"]);
+    expect([...raw.objectStoreNames]).toEqual(["keys", "kv"]);
     raw.close();
   });
 });

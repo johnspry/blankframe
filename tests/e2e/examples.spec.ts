@@ -1,6 +1,6 @@
 // The guided examples from /docs, driven exactly as the guides tell readers to.
 import { expect, test } from "@playwright/test";
-import { install, installAndOpen, say, start } from "./helpers";
+import { bar, install, installAndOpen, say, start } from "./helpers";
 
 test("first app guide: hello agent greets by name and asks before resetting", async ({
   page,
@@ -8,6 +8,8 @@ test("first app guide: hello agent greets by name and asks before resetting", as
   await start(page);
   const dialog = await install(page, "localhost:5101", "Hello agent");
   await dialog.getByRole("button", { name: "Add app" }).click();
+  // Wait for the app to open, as a person would, before typing to it.
+  await expect(bar(page)).toHaveAttribute("data-app", "Hello agent");
   await say(page, "hi there");
   const log = page.getByTestId("chat-log");
   await expect(log).toContainText("Hello, Sam! You said: hi there");

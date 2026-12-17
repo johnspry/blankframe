@@ -1,6 +1,6 @@
-# BlankFrame: User Data Architecture (Proposal 0.6)
+# BlankFrame: User Data Architecture (Proposal 0.7)
 
-**Status:** worked through one phase at a time. **Phases 1 and 2 are built** (0.5); **Phase 3 is decided** (0.6); Phases 4–6 are proposals.
+**Status:** worked through one phase at a time. **Phases 1, 2 and 3 are built** (0.7); Phases 4–6 are proposals.
 **Date:** 2026-12-10
 **Relates to:** spec §3.2 (local-first), §7.5 (transcripts), §10 (User Context), §11 (grants and audit), §12.6 (Browser Memory), §13 (user-owned data).
 
@@ -28,7 +28,7 @@ How the phases keep them:
 | Promise | Kept by |
 |---|---|
 | 1. On my device, encrypted | Phase 1 (local-first), Phase 3 (encryption on the device) |
-| 2. Removing an app removes its data | Phase 1 (one compartment per install, deleted with the app); Phase 3 makes it final by destroying the app's key |
+| 2. Removing an app removes its data | Phase 1 (one compartment per install, deleted with the app). Destroying the app's key (Phase 3) makes removal final for copies held elsewhere (Phase 4) and once unlocking needs a passkey (Phase 6) |
 | 3. What I've learned stays | Phase 1: memories live in the vault, not the app's compartment; their link back becomes "From a deleted conversation" |
 | 4. My profile follows me | Phase 4: a **locked copy** on the server that only the person's devices can open; Phase 6: passkeys unlock it on a new device |
 | 5. It just works | Phase 3: stays unlocked on the device (3.2); Phase 6: passkeys, which already sync through Apple or Google, instead of passwords |
@@ -50,9 +50,9 @@ Answers are recorded here as each decision is made.
 | 2.1 | Export | Plain or encrypted by default | **Decided:** per export. Profile plain, with sensitive items left out unless ticked; history has encryption pre-ticked |
 | 2.2 | Export | How much to trust imported items | **Decided:** everything comes in private; one unticked tick at import keeps the file's sharing settings |
 | 2.3 | Export | What the history export includes | **Decided:** messages and threads only; a transparency report (grants, audit) comes later as its own export |
-| 3.1 | Encryption | Encrypt on the device at all? | **Decided:** yes, for promises 1 and 2 and so the locked copy needs no re-encryption |
+| 3.1 | Encryption | Encrypt on the device at all? | **Decided:** yes, for promise 1 and as groundwork for the locked copy and passkeys |
 | 3.2 | Encryption | Stay unlocked by default? | **Decided:** yes, with a device key; "lock when I close BlankFrame" comes with passkeys in Phase 6 |
-| 3.3 | Encryption | What stays readable without the key | **Decided:** only id, domain, compartment and revision; lookups are built in memory after unlocking |
+| 3.3 | Encryption | What stays readable without the key | **Decided:** only a keyed hash of the id, the domain, compartment and revision; lookups are done in memory after unlocking |
 | 4.1 | Mirror | Store encrypted data on the server? (changes spec) | Open, **direction: yes** (promise 4) |
 | 4.2 | Mirror | What's backed up by default | Open, **direction:** About you (profile, preferences, memories); conversations stay on their device |
 | 4.3 | Mirror | Restore only, or several active devices | Open |
@@ -395,16 +395,18 @@ Everything uses WebCrypto, so no new crypto dependency is needed.
 - **Records sealed one at a time.** Each record is AES-GCM encrypted on its own, and its domain, compartment, id and rev are bound into the encryption. That stops records being swapped between compartments or rolled back.
 - **Padding.** Records are padded to size buckets (256 B, 1 KB, 4 KB…), so their length doesn't show.
 - **Lock and unlock.** Decrypted records exist only in memory while BlankFrame is unlocked.
-- **Crypto-shredding.** Removing an app destroys its compartment key.
+- **Crypto-shredding.** Removing an app destroys its compartment key. On this device, while it stays unlocked, that's no stronger than deleting (see 3.1).
 
 ### Decisions
 
 **3.1 Encrypt on the device at all?** **Decided (2026-12-17): yes.**
 
-It keeps promises 1 and 2:
-- **Removing an app is final.** Browsers don't wipe deleted data at once, so pieces can stay on disk for a while. Once the app's compartment key is destroyed, none of it can be read again (crypto-shredding).
-- **Data at rest is encrypted,** like a phone's built-in encryption: it protects what's stored, not someone using the computer while it's unlocked.
-- **Records are already sealed the way the locked copy would upload them,** so Phase 4 needs no re-encryption.
+Why:
+- **It keeps promise 1.** Data at rest is encrypted, like a phone's built-in encryption: it protects what's stored, not someone using the computer while it's unlocked.
+- **It's the groundwork for promise 4.** Records are already sealed the way the locked copy would upload them, so Phase 4 needs no re-encryption, and the key hierarchy is ready for passkeys (Phase 6).
+- **It makes removal final where it can be.** Removing an app destroys its compartment key. That makes the app's data unreadable in copies held elsewhere (the locked copy and its backups, Phase 4), and on this device once unlocking needs a passkey (Phase 6).
+
+**What destroying the key doesn't add on this device, yet (corrected 2026-12-17).** An earlier version of this section said that once the key is destroyed, leftovers on disk can never be read. With stay-unlocked (3.2) that isn't so. The app's wrapped key lingers on disk the same way its data does, and the device key that unwraps it stays in the profile folder. Someone with the raw disk could recover a removed app's leftovers, exactly as with plain deletion. Promise 2 is kept by deletion (Phase 1): BlankFrame, and the person, can't get the history back.
 
 What it doesn't protect against, for the record:
 - **Malicious script running in the frame itself.** The defence there is a strict content security policy on the host.
@@ -412,7 +414,7 @@ What it doesn't protect against, for the record:
 
 The product says only what's true: "Stored on this device, encrypted. When you remove an app, its history is gone for good."
 
-Considered: skipping it now and encrypting only the locked copy in Phase 4. Simpler, but removal would stop short of final for data on the device.
+Considered: skipping it now and encrypting only the locked copy in Phase 4. Simpler, but "stored on this device, encrypted" wouldn't be true, and Phase 4 would have to build the key hierarchy anyway.
 
 **3.2 Stay unlocked by default?** **Decided (2026-12-17): yes.**
 
@@ -427,7 +429,8 @@ Considered: skipping it now and encrypting only the locked copy in Phase 4. Simp
 **3.3 What stays readable without the key.** **Decided (2026-12-17): as little as possible.**
 
 To find a record, storage needs a few fields outside the encryption. Anything left readable shows to anyone with the files.
-- **Readable:** the record's id, its domain (vault or history), its compartment, and its revision. These are what a lookup needs, and they're bound into each record's encryption, so records can't be swapped between compartments or rolled back.
+- **Readable:** a keyed hash of the record's id, its domain (vault or history, from which database it's in), its compartment, and its revision. These are what a lookup needs, and they're bound into each record's encryption, so records can't be swapped between compartments or rolled back.
+- **Why a hash of the id, not the id (found while building).** Some ids give content away: a permission's id holds its scope (`grant:<compartment>:context.memory.read:music`), and sample records have ids like `mem_health_1`. The row key is an HMAC of the store and id, under a key derived from the Root Key, so lookups still work and nothing shows.
 - **Sealed:** everything else, including the record's kind, its timestamps and its labels.
 - **Lookups** (by kind, by thread, by date) are built in memory after unlocking. The data is small, so this is cheap.
 - **The cost:** a little work at startup, and retention clean-up waits until BlankFrame is unlocked, which with 3.2 is nearly always.
@@ -439,9 +442,33 @@ Nobody using BlankFrame sees this choice, so it takes the safest option.
 - **Mirror-ready format.** Records are sealed in exactly the format the mirror would upload, so deciding 4.1 later needs no re-encryption.
 - **Unlock methods.** The hierarchy doesn't care which unlock method is used, so 6.1 can add or change methods without touching data.
 
+### Built (2026-12-17)
+
+Phase 3 is in the code. Nothing looks different, apart from Your data saying "Two separate things, both stored on this device, encrypted."
+
+| Part | Where |
+|---|---|
+| Key hierarchy, unlock methods (device key, mock) | `lib/crypto/keys.ts` |
+| Sealing, padding, row keys | `lib/crypto/seal.ts` |
+| One store of sealed rows | `lib/crypto/table.ts` |
+| One writer at a time, across tabs | `lib/crypto/exclusive.ts` |
+| Sealed vault and history stores (same functions as Phase 1) | `lib/data/vault-store.ts`, `lib/data/history-store.ts` |
+| Unlocking at start, `lock()` and `unlock()` | `lib/host/store.ts` |
+| Tests | `tests/unit/phase3-crypto.test.ts`; every Phase 1 and 2 test runs unchanged on the sealed stores |
+
+How it came out, where it differs from the plan above or adds to it:
+- **The Root Key is random bytes, encrypted with AES-GCM by each unlock method,** and imported as a non-extractable HKDF key the moment it's opened. Four keys come from it: the Vault Key, a vault id key, the History Root Key (AES-KW, wraps compartment keys) and a history id key.
+- **Where keys live.** The device key and the wrapped Root Key are in the `keys` store of the small `blankframe` database (now v3). Each compartment's wrapped key is in the history database's `keys` store, so removing the compartment deletes its rows and its key in one transaction.
+- **A method that isn't set up can't start over.** Unlocking with a method that has no wrapped Root Key, on a device that already has one, fails instead of making a new, empty profile.
+- **Changes run one at a time under a Web Lock** shared by every tab. IndexedDB ends a transaction as soon as it waits on WebCrypto, so read-decrypt-change-encrypt-write can't be one transaction. Reads don't take the lock, so every tab still sees the same data.
+- **Rows that don't open are skipped,** not errors: a removed app's lingering rows, or a damaged one. Being locked is still an error.
+- **Sealed values are JSON.** Every record was already plain data.
+- **The migration** renames Phase 1's stores to `plain` / `plain_*` when the databases go to v2, seals everything on first open, then empties them. Records of a compartment that no longer existed are left behind, since they couldn't be seen.
+- **Two end-to-end tests typed into an app the instant "Add app" was clicked,** before it opened. Sealing made installing slightly slower (about 80 ms in the browser), enough to lose that race; the tests now wait for the app to open, as a person would.
+
 **Done when:**
-- with the mock unlock method, the data is unreadable without unlocking;
-- removing an app makes its records undecryptable even if their bytes remain.
+- with the mock unlock method, the data is unreadable without unlocking; ✅ `tests/unit/phase3-crypto.test.ts` (locked, wrong method, and raw rows hold no content, app names or telling ids)
+- removing an app makes its records undecryptable even if their bytes remain. ✅ `tests/unit/phase3-crypto.test.ts` (the rows are put back after removal and don't open)
 
 ---
 
@@ -585,7 +612,9 @@ Promise 4 reads as everyday use on more than one device, not only restoring afte
 | `lib/data/portable.ts` (new) | 2 ✅ | `bf-profile/1`, `bf-history/1`, the import rules and passphrase encryption |
 | `components/frame/data/portable-pages.tsx` (new) | 2 ✅ | Take it with you: download, copy as text, bring in |
 | `components/frame/sidebar.tsx` | 1 ✅ | A "Your data" section |
-| `lib/crypto/` (new) | 3 | Key hierarchy, sealing, padding |
-| `lib/host/host.ts` | 3 | Lock and unlock state; app removal shreds the key |
+| `lib/crypto/` (new) | 3 ✅ | Key hierarchy, sealing, padding, row keys, the cross-tab write lock |
+| `lib/data/vault-store.ts`, `lib/data/history-store.ts` | 3 ✅ | Sealed rows, same functions |
+| `lib/host/store.ts` | 3 ✅ | Unlocks at start; `lock()` and `unlock()`. App removal destroys the key in `HistoryStore.removeCompartment` |
+| `lib/host/host.ts` | 6 | Lock and unlock in the interface, with passkeys |
 | `app/api/mirror/*` (new) | 4 | `BlobStore` route handlers |
 | `docs/blankframe-spec.md` | 4 | §1.3, §3.2, §7.5 and §13 updated if 4.1 is yes |
