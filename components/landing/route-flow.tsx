@@ -1,5 +1,5 @@
-// What happens to a message when a service brings its own AI: one quick check
-// on send picks a direction, and the text goes on unchanged. No model of the
+// What happens to a message when a service brings its own AI: on send, the
+// frame works out by itself which way it goes (nobody is asked), and the text goes on unchanged. No model of the
 // frame's sits between the person and the service.
 
 import { ArrowRight, Sparkles, Zap } from "lucide-react";
@@ -12,7 +12,7 @@ export function RouteFlow() {
   return (
     <figure
       role="img"
-      aria-label={`What happens to a message. You type "faster" in Night Deck. The frame runs one quick check, with ${CHECK_COST}: is this for the frame or the service? Almost everything goes straight to Night Deck's own AI, exactly as typed. Only requests for the frame itself, like opening another app or changing a permission, go to your agent.`}
+      aria-label={`What happens to a message. You type "faster" in Night Deck. The frame works out by itself, with ${CHECK_COST} and without asking you, whether it's for the frame or the service. Almost everything goes straight to Night Deck's own AI, exactly as typed. Only requests for the frame itself, like opening another app or changing a permission, go to your agent.`}
       className="mx-auto max-w-4xl"
     >
       <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1.1fr_auto_1.3fr]">
@@ -38,9 +38,12 @@ export function RouteFlow() {
         <div className="rounded-xl p-4" style={{ background: tint(16) }}>
           <p className="flex items-center gap-1.5 text-sm font-semibold">
             <Zap aria-hidden className="size-4" style={{ color: ACCENT }} />
-            One quick check
+            Sorted automatically
           </p>
-          <p className="mt-1 text-sm">For the frame, or for the service?</p>
+          <p className="mt-1 text-sm">
+            The frame works out by itself whether it’s for the frame or the
+            service. Nobody has to confirm anything.
+          </p>
           <p
             className="bg-background mt-2 inline-block rounded-full px-2 py-0.5 text-xs font-medium"
             style={{ color: ACCENT }}

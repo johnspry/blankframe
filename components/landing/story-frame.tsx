@@ -22,7 +22,7 @@ type Step = {
 const STEPS: Step[] = [
   {
     title: "You ask for a set",
-    text: "Night Deck draws the screen and runs its own AI. Your message goes straight to it, after one quick check.",
+    text: "Night Deck draws the screen and runs its own AI. Your message goes straight to it: the frame works out by itself that it isn’t meant for the frame, without asking you.",
     inside: "deck",
     active: 0,
     quiet: true,

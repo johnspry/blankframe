@@ -249,8 +249,8 @@ export default function Welcome() {
             </h2>
             <p className="text-muted-foreground mt-3">
               The frame doesn’t answer for you, rewrite the message or pass it
-              through another model. It makes one quick check on the way, to
-              pick a direction.
+              through another model. On the way, it works out by itself which
+              way the message goes, without asking anyone.
             </p>
           </div>
           <div className="mt-10">
