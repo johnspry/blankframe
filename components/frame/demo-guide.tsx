@@ -3,7 +3,7 @@
 // people try it. It's read from each service's card, so it can't drift from what
 // the service really is, and it can be turned off in the menu.
 
-import { DEMO_APPS } from "@/lib/host/demo-apps";
+import { DEMO_APPS, demoAppId } from "@/lib/host/demo-apps";
 import { useHost, useHostState } from "./use-host";
 
 const LEVELS: Record<number, string> = {
@@ -121,7 +121,7 @@ export function useSuggestions(typed: string): SuggestionGroup[] {
       text: `open ${a.descriptor.name}`,
     }));
   const toAdd = DEMO_APPS.filter(
-    (d) => !apps.some((a) => a.id === `http://${d.url}`),
+    (d) => !apps.some((a) => a.id === demoAppId(d)),
   ).map((d) => ({ label: `Add ${d.name}`, text: d.url }));
   const forService = (host.inputConfigFor(activeAppId).suggestions ?? []).map(
     (s) => ({ label: s, text: s }),

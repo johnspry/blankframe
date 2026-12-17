@@ -27,6 +27,7 @@ import { runAssistant } from "./assistant";
 import { AudioCapture } from "./audio-capture";
 import { GrantManager, PromptLimiter } from "./grants";
 import { discover, preview, type InstallPreview } from "./install";
+import { DEMO_APPS, PREINSTALL_DEMO_APPS, PREINSTALLED } from "./demo-apps";
 import { Relay, type RelayEvent } from "./relay/relay";
 import { EventType, newId } from "./relay/events";
 import { AppSession } from "./session";
@@ -257,6 +258,59 @@ export class Host {
       document.addEventListener("visibilitychange", () => this.onVisibility());
     }
     void this.refreshAppearance();
+    void this.preinstallDemoApps();
+  }
+
+  /**
+   * On the hosted demo, the main services come already added, once: a visitor who
+   * removes one doesn't get it back. Nothing is granted, so each service still
+   * asks before it gets anything (the same as unticking everything at install).
+   */
+  private async preinstallDemoApps() {
+    if (!PREINSTALL_DEMO_APPS || (await this.store.getKv("demoAppsAdded")))
+      return;
+    let added = 0;
+    for (const d of DEMO_APPS.filter((a) => PREINSTALLED.includes(a.name))) {
+      try {
+        const p = await preview(d.url, {
+          hostOrigin: this.origin,
+          installedOrigins: [],
+          inspect: async (url) => {
+            const r = await fetch(
+              `/api/inspect?url=${encodeURIComponent(url)}`,
+            );
+            return (await r.json()) as
+              | { csp: string | null }
+              | { error: string };
+          },
+        });
+        if (p.blockers.length) continue;
+        if (
+          !(await this.store.listApps()).some((a) => a.id === p.descriptor.id)
+        ) {
+          await this.store.putApp({
+            id: p.descriptor.id,
+            descriptor: p.descriptor,
+            installedAt: new Date().toISOString(),
+            transcriptsEnabled: true,
+            analysisEnabled: false,
+            signature: p.signature,
+            installSubject: crypto.randomUUID(),
+          });
+          await this.store.appendAudit({
+            appId: p.descriptor.id,
+            kind: "install",
+            detail: `added with the demo, nothing granted; ${p.descriptor.mode}, level ${p.descriptor.level}`,
+          });
+        }
+        added++;
+      } catch {
+        // Unreachable right now (a cold start, say): try again on the next visit.
+      }
+    }
+    if (added === PREINSTALLED.length)
+      await this.store.setKv("demoAppsAdded", true);
+    this.set({ apps: await this.store.listApps() });
   }
 
   /** Picks up how installed services now look. Only appearance: anything they can access still needs the install review. */

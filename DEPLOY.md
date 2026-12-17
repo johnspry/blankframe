@@ -22,6 +22,10 @@ These are set in `fly.toml`:
 | `BF_PUBLIC_HOST` | The services' public host, for their own cards and addresses. |
 | `BF_ALLOW_LOCAL_APPS=false` | The install check never reaches local addresses. |
 
+New visitors find Night Deck, Trip planner and Calendar already added, with
+nothing granted, so each still asks before it gets anything. A visitor who removes
+one doesn't get it back. (Locally, `NEXT_PUBLIC_BF_PREINSTALL=1` does the same.)
+
 Each visitor gets their own Calendar and Notes (per connection, reset on
 reload), so visitors never see each other's data. Don't set `OPENAI_API_KEY`:
 the demo's agent is a local stand-in, and the leftover `/api/chat` route stays

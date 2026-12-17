@@ -6,7 +6,7 @@
 import { ChevronRight, PanelLeft, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { displayHost } from "@/lib/bf/lookalike";
-import { DEMO_APPS } from "@/lib/host/demo-apps";
+import { DEMO_APPS, demoAppId } from "@/lib/host/demo-apps";
 import { useDataPanel } from "@/lib/data/panel-store";
 import { Btn } from "./ui";
 import { useHost, useHostState } from "./use-host";
@@ -55,7 +55,7 @@ function Panel({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   const demos = DEMO_APPS.filter(
-    (d) => !apps.some((a) => a.id === `http://${d.url}`),
+    (d) => !apps.some((a) => a.id === demoAppId(d)),
   );
 
   return (

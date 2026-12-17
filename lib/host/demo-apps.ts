@@ -14,3 +14,13 @@ export const DEMO_APPS = [
   { url: at(4003), name: "Notes" },
   { url: at(4001), name: "Echo" },
 ];
+
+/** A demo app's id once added: its origin. */
+export function demoAppId(app: { url: string }): string {
+  return `${HOSTED_DEMO ? "https" : "http"}://${app.url}`;
+}
+
+/** These come already added for new visitors to the hosted demo (or locally with NEXT_PUBLIC_BF_PREINSTALL=1). */
+export const PREINSTALLED = ["Night Deck", "Trip planner", "Calendar"];
+export const PREINSTALL_DEMO_APPS =
+  HOSTED_DEMO || process.env.NEXT_PUBLIC_BF_PREINSTALL === "1";
