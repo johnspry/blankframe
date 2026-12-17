@@ -7,8 +7,9 @@ each one is still its own origin, exactly as on your computer. The docs
 examples (ports 5101–5104) aren't hosted: the guides tell readers to run them
 locally.
 
-**Cost:** about $5 a month. That's a small shared machine, which stops when
-nobody is using it, plus a dedicated IPv4 address, which the extra ports need.
+**Cost:** about $5 a month. That's a small shared machine, which is suspended
+when nobody is using it (its memory is saved, so the next visit picks up in
+about a second instead of waiting for a fresh start), plus a dedicated IPv4 address, which the extra ports need.
 Fly asks for a card when you sign up.
 
 ## What's different on the hosted demo
@@ -70,8 +71,8 @@ off without a key.
    ```
 
 6. Open `https://blankframe-demo.fly.dev`, go to the demo, sign in, and add a
-   service. The first visit after a quiet spell takes a few seconds while the
-   machine starts.
+   service. The very first visit after a deploy takes a few seconds while the
+   machine starts; after that, a quiet spell only suspends it.
 
 ## Later deploys
 

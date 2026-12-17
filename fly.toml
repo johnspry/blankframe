@@ -13,10 +13,12 @@ primary_region = "lhr"
   BF_ALLOW_LOCAL_APPS = "false"
 
 # BlankFrame itself, on the normal web ports.
+# Idle machines are suspended, not stopped: waking from a saved memory snapshot
+# takes about a second, where a fresh start (Next.js plus every service) takes ~10.
 [http_service]
   internal_port = 3000
   force_https = true
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   min_machines_running = 0
 
@@ -28,7 +30,7 @@ primary_region = "lhr"
 [[services]]
   internal_port = 4001
   protocol = "tcp"
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   [[services.ports]]
     port = 4001
@@ -38,7 +40,7 @@ primary_region = "lhr"
 [[services]]
   internal_port = 4002
   protocol = "tcp"
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   [[services.ports]]
     port = 4002
@@ -48,7 +50,7 @@ primary_region = "lhr"
 [[services]]
   internal_port = 4003
   protocol = "tcp"
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   [[services.ports]]
     port = 4003
@@ -58,7 +60,7 @@ primary_region = "lhr"
 [[services]]
   internal_port = 4004
   protocol = "tcp"
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   [[services.ports]]
     port = 4004
@@ -68,7 +70,7 @@ primary_region = "lhr"
 [[services]]
   internal_port = 4005
   protocol = "tcp"
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   [[services.ports]]
     port = 4005
@@ -78,7 +80,7 @@ primary_region = "lhr"
 [[services]]
   internal_port = 4006
   protocol = "tcp"
-  auto_stop_machines = "stop"
+  auto_stop_machines = "suspend"
   auto_start_machines = true
   [[services.ports]]
     port = 4006
