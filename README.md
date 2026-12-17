@@ -11,8 +11,9 @@ emerging open standards: MCP, MCP Apps, A2UI, AG-UI, A2A and OpenID Connect.
 > for your AI model. Nothing here is ready for real apps or real data, and
 > there's no live BlankFrame to publish an app to.
 
-**See it:** the hosted demo and docs (link coming once it's deployed), or run it
-yourself below.
+**See it:** [blankframe-demo.fly.dev](https://blankframe-demo.fly.dev) has the
+overview, the [live demo](https://blankframe-demo.fly.dev/demo) and the
+[docs](https://blankframe-demo.fly.dev/docs). Or run it yourself below.
 
 ## What we'd love your thoughts on
 

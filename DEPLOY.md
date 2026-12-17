@@ -81,6 +81,6 @@ fly deploy
 
 ## Afterwards
 
-- Put the demo link in `README.md` (the "See it" line).
+- If the address changes, update the demo link in `README.md` (the "See it" line).
 - If the repository isn't `github.com/johnspry/blankframe`, update
   `lib/site.ts` and `.github/ISSUE_TEMPLATE/config.yml`.
