@@ -2,6 +2,10 @@
 # Each service keeps its own port, so each is still its own origin (spec §18).
 FROM node:22-slim
 
+# concurrently stops its children through `ps`, which the slim image leaves out.
+# Without it, every auto-stop ends in an unhandled "spawn ps ENOENT" crash.
+RUN apt-get update && apt-get install -y --no-install-recommends procps && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 

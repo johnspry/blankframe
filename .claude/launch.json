@@ -4,7 +4,19 @@
     {
       "name": "blankframe",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "blankframe-preinstall",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "NEXT_PUBLIC_BF_PREINSTALL=1 npm run dev:all"
+      ],
       "port": 3000
     }
   ]
