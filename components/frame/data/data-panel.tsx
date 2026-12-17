@@ -5,7 +5,13 @@
 // Each page has one short note on how that part of your data works.
 // It shows the real Phase 1 stores in this browser (lib/data/panel-store.ts).
 
-import { ArrowLeft, MessagesSquare, UserRound, X } from "lucide-react";
+import {
+  ArrowLeft,
+  HardDriveDownload,
+  MessagesSquare,
+  UserRound,
+  X,
+} from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useDataPanel, type DataPage } from "@/lib/data/panel-store";
 import { useHost, useHostState } from "../use-host";
@@ -17,6 +23,7 @@ import {
   ThreadPage,
   shownCompartments,
 } from "./log-pages";
+import { ImportPage, PortablePage } from "./portable-pages";
 import {
   ItemPage,
   ListPage,
@@ -149,6 +156,10 @@ function PageView({ page }: { page: DataPage }) {
       return <ThreadPage id={page.id} highlight={page.highlight} />;
     case "audit":
       return <AuditPage compartment={page.compartment} />;
+    case "portable":
+      return <PortablePage />;
+    case "import":
+      return <ImportPage />;
   }
 }
 
@@ -192,6 +203,13 @@ function HomePage() {
           text="Your conversations and history, app by app."
           meta={`${apps} ${apps === 1 ? "app" : "apps"} · ${conversations} ${conversations === 1 ? "conversation" : "conversations"}`}
           onClick={() => push({ v: "log" })}
+        />
+        <Place
+          icon={<HardDriveDownload aria-hidden className="size-5" />}
+          title="Take it with you"
+          text="Download a copy, or bring in a profile from another BlankFrame."
+          meta="Your profile and your conversations are always separate files"
+          onClick={() => push({ v: "portable" })}
         />
       </div>
 

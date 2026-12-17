@@ -6,6 +6,7 @@
 import { create } from "zustand";
 import type { Host } from "@/lib/host/host";
 import * as ops from "./ops";
+import type { ImportPlan } from "./portable";
 import { ASSISTANT, type Retention, type UserDataSnapshot } from "./records";
 
 export type DataPage =
@@ -18,7 +19,9 @@ export type DataPage =
   | { v: "log" }
   | { v: "app"; compartment: string }
   | { v: "thread"; id: string; highlight?: string }
-  | { v: "audit"; compartment: string };
+  | { v: "audit"; compartment: string }
+  | { v: "portable" }
+  | { v: "import" };
 
 interface DataPanelState {
   open: boolean;
@@ -43,6 +46,10 @@ interface DataPanelState {
   deleteThread(threadId: string): Promise<void>;
   removeCompartment(compartment: string): Promise<void>;
   revokeGrant(eventId: string): Promise<void>;
+  /** Writes a reviewed import (lib/data/portable.ts planImport). */
+  importProfile(plan: ImportPlan): Promise<void>;
+  /** For screens that do their own work (downloads): says what happened. */
+  say(text: string): void;
 }
 
 const HOME: DataPage[] = [{ v: "home" }];
@@ -189,5 +196,25 @@ export const useDataPanel = create<DataPanelState>((set, get) => {
         "Turned off. The app gets nothing more.",
       );
     },
+    importProfile: (plan) => {
+      const n = plan.added.length + plan.updated.length;
+      return run(
+        async (h) => {
+          const written = await h.store.importRecords([
+            ...plan.added,
+            ...plan.updated,
+          ]);
+          if (written < n)
+            throw new Error(
+              `${n - written} of ${n} items changed on this device while you were reviewing. Nothing else was lost; try again to bring the rest in.`,
+            );
+        },
+        plan.added.some((r) => r.policy.shareable)
+          ? `Brought in ${n} ${n === 1 ? "item" : "items"}, with the sharing settings you chose to keep.`
+          : `Brought in ${n} ${n === 1 ? "item" : "items"}. New ones are private until you share them.`,
+        (p) => p.v === "import",
+      );
+    },
+    say: (text) => set({ lastChange: { text, at: Date.now() } }),
   };
 });

@@ -52,6 +52,21 @@ export class VaultStore {
     return write;
   }
 
+  /**
+   * For imports: writes the record only if this device has nothing newer.
+   * A new id is written; an existing one only if the record's revision is
+   * higher, so an edit made while the import screen was open isn't lost.
+   * Never over a tombstone.
+   */
+  async putIfNewer(record: VaultRecord): Promise<boolean> {
+    const tx = this.db.transaction("records", "readwrite");
+    const current = await tx.store.get(record.id);
+    const write = !current || (!current.deleted && current.rev < record.rev);
+    if (write) await tx.store.put(record);
+    await tx.done;
+    return write;
+  }
+
   /** Reads, edits and writes back in one transaction, with a new revision. */
   async update(id: string, edit: RecordEdit): Promise<VaultRecord | undefined> {
     const tx = this.db.transaction("records", "readwrite");

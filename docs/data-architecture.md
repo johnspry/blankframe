@@ -1,6 +1,6 @@
-# BlankFrame: User Data Architecture (Proposal 0.4)
+# BlankFrame: User Data Architecture (Proposal 0.5)
 
-**Status:** worked through one phase at a time. **Phase 1 is built** (0.4); Phases 2–6 are proposals.
+**Status:** worked through one phase at a time. **Phases 1 and 2 are built** (0.5); Phases 3–6 are proposals.
 **Date:** 2026-12-10
 **Relates to:** spec §3.2 (local-first), §7.5 (transcripts), §10 (User Context), §11 (grants and audit), §12.6 (Browser Memory), §13 (user-owned data).
 
@@ -23,9 +23,9 @@ Answers are recorded here as each decision is made.
 | 1.2 | Two domains | What a compartment is | **Decided:** one per install |
 | 1.3 | Two domains | Does the audit trail survive app removal? | **Decided:** no, deleted with the app |
 | 1.4 | Two domains | What lives on the record envelope | **Decided:** the proposed envelope |
-| 2.1 | Export | Plain or encrypted by default | Open |
-| 2.2 | Export | How much to trust imported items | Open |
-| 2.3 | Export | What the history export includes | Open |
+| 2.1 | Export | Plain or encrypted by default | **Decided:** per export. Profile plain, with sensitive items left out unless ticked; history has encryption pre-ticked |
+| 2.2 | Export | How much to trust imported items | **Decided:** everything comes in private; one unticked tick at import keeps the file's sharing settings |
+| 2.3 | Export | What the history export includes | **Decided:** messages and threads only; a transparency report (grants, audit) comes later as its own export |
 | 3.1 | Encryption | Encrypt on the device at all? | Open |
 | 3.2 | Encryption | Stay unlocked by default? | Open |
 | 4.1 | Mirror | Store encrypted data on the server? (changes spec) | Open |
@@ -274,29 +274,61 @@ BlankFrame config and settings are **out of scope** for this doc. They stay in t
 
 - **`bf-profile/1`.** JSON holding vault records (envelope and body), with derived data left out. Provenance `sources` are stripped, since they point into this install's history.
 - **A Markdown view of the profile,** for pasting into another AI assistant. It's made on the device and copied to the clipboard.
-- **`bf-history/1`.** NDJSON, one file per compartment, filtered by app and date range.
+- **`bf-history/1`.** NDJSON, one file per compartment, filtered by app and date range. (Built as one app per download: see Built, below.)
 - **Optional passphrase encryption.** Compact JWE (`PBES2-HS512+A256KW` / `A256GCM`) using `jose`, which is already installed. It doesn't depend on Phase 3's keys.
-- **A "Your data" section in the sidebar** for export and import.
+- **A "Your data" section in the sidebar** for export and import. (Built as a place in the Your data panel: see Built, below.)
 
 ### Decisions
 
-**2.1 Plain or encrypted by default.**
-- **Recommendation: plain JSON by default, with encryption one tick away.** The point of an export is that the user can read it and take it anywhere.
-- **Alternative:** encrypted by default, with plain JSON as the opt-in.
+**2.1 Plain or encrypted by default.** **Decided (2026-12-17): it depends on the export.**
+- **Profile: plain JSON by default.** The point of a profile export is that the person can read it and take it anywhere. Items marked `sensitive` are left out unless the person ticks "Include sensitive items".
+- **History: encryption is pre-ticked,** and the person can untick it. History holds full conversations, which is far more than a profile, and an export usually ends up in a Downloads folder that's synced to a cloud drive.
+- A forgotten passphrase can't be recovered, and the export screen says so.
+- The Markdown view of the profile is always plain: it's made to be pasted.
+- Considered: plain for everything with encryption one tick away (the earlier recommendation), and encrypted for everything.
 
-**2.2 How much to trust imported items.**
+**2.2 How much to trust imported items.** **Decided (2026-12-17): everything comes in private, and the person can choose to keep the file's settings.**
 
 | Option | Behaviour |
 |---|---|
-| **Imported derived items come in unconfirmed** (recommended) | Shareable flags on `user-stated` items are kept. Every `assistant-derived` item comes back unconfirmed. |
+| **Private by default, one tick to keep the file's settings** (decided) | Every imported item comes in not shareable. The import screen says how many items the file marks as shareable, with an unticked "Keep their sharing settings". If it's ticked, `user-stated` items keep their flags and every `assistant-derived` item still comes back unconfirmed. |
+| Imported derived items come in unconfirmed (the earlier recommendation) | Shareable flags on `user-stated` items are kept. Every `assistant-derived` item comes back unconfirmed. |
 | Everything comes in private | All imported items must be reviewed before any app sees them. |
 | Trust the file | Flags are imported as they are. |
 
-**Recommendation: the first option.** A file shouldn't be able to grant itself sharing rights.
+**Why the earlier recommendation changed.** Whether an item is user-stated is itself read from the file (`provenance.claim`). A file can be edited by hand, or made by someone else entirely, so a forged file could mark every item as user-stated and keep every sharing flag. The person is there at the moment of import, so that's where they decide, with the same separate unticked tick as decision 5.6b. Moving one's own profile between browsers costs one tick; a file can't grant itself sharing rights.
 
-**2.3 What the history export includes.**
-- **Recommendation:** messages, threads and usage. Audit and grants go in a separate "transparency report" export.
-- **Profile and history are never bundled together by default.**
+In every case:
+- imported items keep the file's `provenance.claim`, so the agent's suggestions still read as suggestions, and get `by: "import:<file name>"`;
+- labels they bring are recorded as `labelSources: "import"`, so they aren't pinned;
+- an item this device already has keeps this device's sharing. The file's copy replaces its content only if it's newer: more edits (`rev`) wins, and with as many edits, the later `updatedAt`. A label the file adds to an item that's shared here waits in `suggestedLabels`;
+- a tombstone in the vault is never brought back.
+
+**2.3 What the history export includes.** **Decided (2026-12-17): messages and threads only.**
+- Usage, audit and grants are left out. A **transparency report** (what each app was granted and what it received) comes later as its own export.
+- Phase 2 only imports profiles, so the history export is for the person's own archive. Adding record types to `bf-history/1` later doesn't break files that already exist; taking them out would.
+- **Profile and history are never bundled together.**
+
+### Built (2026-12-17)
+
+Phase 2 is in the code. In the **Your data** panel, **Take it with you** downloads the profile or one app's conversations, copies the profile as text, and brings a profile in.
+
+| Part | Where |
+|---|---|
+| Formats, import rules, encryption | `lib/data/portable.ts` (pure functions over a snapshot) |
+| Writing an import | `VaultStore.putIfNewer`, `HostStore.importRecords`, `importProfile` in `lib/data/panel-store.ts` |
+| Screens | `components/frame/data/portable-pages.tsx` |
+| Tests | `tests/unit/portable.test.ts`, `tests/e2e/portable.spec.ts` |
+
+How it came out, where it differs from the plan above or adds to it:
+- **History is one app per file, one file per download.** Browsers block a page from downloading several files at once, and a zip would need a new dependency.
+- **The export lives in the Your data panel,** as a third place beside About you and Your activity, not as its own section in the sidebar. The sidebar's Your data button already opens the panel.
+- **Imported items keep their claim.** The plan said `claim: "imported"`; keeping the file's claim means an agent suggestion still reads as one everywhere else in BlankFrame. Where it came from is in `provenance.by`.
+- **Newer means more edits first, then the later time.** A fresh install's untouched sample record is always "later" than an export made before it, so time alone would ignore the person's edits.
+- **An import is written only if nothing changed meanwhile.** If an item was edited while the review screen was open, that item is skipped and the person is told.
+- **Passphrases:** at least 8 characters, typed twice, with 600,000 PBKDF2 iterations (jose's default of 2,048 is too low for a passphrase). Reading a file that asks for more than twice that is refused.
+- **The Markdown view** has only what the person confirmed, and leaves out bodies this version doesn't know.
+- **File names:** `blankframe-profile-<date>.json` (or `.jwe`), and `blankframe-conversations-<app>-<date>.ndjson` (or `.jwe`).
 
 ### Kept open on purpose
 
@@ -304,8 +336,9 @@ BlankFrame config and settings are **out of scope** for this doc. They stay in t
 - **Adapters to emerging standards.** Converters to OMP bundles, MacPaw `.mem` directories or PAM files can be added beside `bf-profile/1` once one of them settles. The envelope maps onto all three (see the research notes).
 
 **Done when:**
-- a profile export from one browser profile imports into a fresh one;
-- an encrypted export opens only with the passphrase.
+- a profile export from one browser profile imports into a fresh one; ✅ `tests/e2e/portable.spec.ts`
+- an encrypted export opens only with the passphrase. ✅ `tests/e2e/portable.spec.ts`, `tests/unit/portable.test.ts`
+- a file that marks items shareable imports them private unless the person ticks "Keep their sharing settings". ✅ `tests/unit/portable.test.ts`
 
 ---
 
@@ -509,7 +542,8 @@ The cost is unlock friction, and the risk of locking the user out (6.2).
 | `lib/bf/context.ts` | 5 | Unchanged in Phase 1: the facade already hides sensitive and expired items. Phase 5 reads records directly. |
 | `lib/host/analysis.ts` | 1 ✅ | Candidates say which app they came from; the host writes `provenance` |
 | `lib/host/grants.ts` | 5 | Unchanged in Phase 1: grants became compartment events behind the facade. Audit gets the hash chain in Phase 5. |
-| `lib/data/export.ts` (new) | 2 | `bf-profile/1` and `bf-history/1` |
+| `lib/data/portable.ts` (new) | 2 ✅ | `bf-profile/1`, `bf-history/1`, the import rules and passphrase encryption |
+| `components/frame/data/portable-pages.tsx` (new) | 2 ✅ | Take it with you: download, copy as text, bring in |
 | `components/frame/sidebar.tsx` | 1 ✅ | A "Your data" section |
 | `lib/crypto/` (new) | 3 | Key hierarchy, sealing, padding |
 | `lib/host/host.ts` | 3 | Lock and unlock state; app removal shreds the key |

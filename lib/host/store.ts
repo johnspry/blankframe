@@ -477,6 +477,12 @@ export class HostStore {
   updateRecord(id: string, edit: RecordEdit): Promise<VaultRecord | undefined> {
     return this.vault.update(id, edit);
   }
+  /** Writes what an import adds and updates (lib/data/portable.ts). Returns how many it wrote. */
+  async importRecords(records: VaultRecord[]): Promise<number> {
+    let written = 0;
+    for (const r of records) if (await this.vault.putIfNewer(r)) written++;
+    return written;
+  }
 
   // ---- Interaction Log, by compartment (the "Your data" panel) ---------------
 
