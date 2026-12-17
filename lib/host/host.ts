@@ -265,52 +265,74 @@ export class Host {
    * On the hosted demo, the main services come already added, once: a visitor who
    * removes one doesn't get it back. Nothing is granted, so each service still
    * asks before it gets anything (the same as unticking everything at install).
+   *
+   * After a quiet spell the demo machine is just starting, and its services can
+   * take a few seconds to answer, so one that fails is tried again for about half
+   * a minute. Each app is remembered once added, so a later visit only tries the
+   * ones still missing, never one the visitor has since removed.
    */
   private async preinstallDemoApps() {
-    if (!PREINSTALL_DEMO_APPS || (await this.store.getKv("demoAppsAdded")))
-      return;
-    let added = 0;
-    for (const d of DEMO_APPS.filter((a) => PREINSTALLED.includes(a.name))) {
-      try {
-        const p = await preview(d.url, {
-          hostOrigin: this.origin,
-          installedOrigins: [],
-          inspect: async (url) => {
-            const r = await fetch(
-              `/api/inspect?url=${encodeURIComponent(url)}`,
-            );
-            return (await r.json()) as
-              | { csp: string | null }
-              | { error: string };
-          },
-        });
-        if (p.blockers.length) continue;
-        if (
-          !(await this.store.listApps()).some((a) => a.id === p.descriptor.id)
-        ) {
-          await this.store.putApp({
-            id: p.descriptor.id,
-            descriptor: p.descriptor,
-            installedAt: new Date().toISOString(),
-            transcriptsEnabled: true,
-            analysisEnabled: false,
-            signature: p.signature,
-            installSubject: crypto.randomUUID(),
-          });
-          await this.store.appendAudit({
-            appId: p.descriptor.id,
-            kind: "install",
-            detail: `added with the demo, nothing granted; ${p.descriptor.mode}, level ${p.descriptor.level}`,
-          });
-        }
-        added++;
-      } catch {
-        // Unreachable right now (a cold start, say): try again on the next visit.
+    if (!PREINSTALL_DEMO_APPS) return;
+    const stored = await this.store.getKv("demoAppsAdded");
+    if (stored === true) return;
+    const done = new Set<string>(Array.isArray(stored) ? stored : []);
+    let pending = DEMO_APPS.filter(
+      (a) => PREINSTALLED.includes(a.name) && !done.has(a.name),
+    );
+    for (const wait of [0, 1000, 2000, 4000, 8000, 8000, 8000]) {
+      if (!pending.length) break;
+      if (wait) await new Promise((r) => setTimeout(r, wait));
+      const failed: typeof pending = [];
+      for (const d of pending) {
+        if (await this.preinstallDemoApp(d)) done.add(d.name);
+        else failed.push(d);
       }
+      pending = failed;
+      await this.store.setKv(
+        "demoAppsAdded",
+        pending.length ? [...done] : true,
+      );
+      this.set({ apps: await this.store.listApps() });
     }
-    if (added === PREINSTALLED.length)
-      await this.store.setKv("demoAppsAdded", true);
-    this.set({ apps: await this.store.listApps() });
+  }
+
+  /** Adds one demo app with nothing granted. False if it can't be added right now. */
+  private async preinstallDemoApp(d: { url: string }): Promise<boolean> {
+    try {
+      const p = await preview(d.url, {
+        hostOrigin: this.origin,
+        installedOrigins: [],
+        inspect: async (url) => {
+          const r = await fetch(`/api/inspect?url=${encodeURIComponent(url)}`);
+          return (await r.json()) as { csp: string | null } | { error: string };
+        },
+      });
+      // A demo service never has blockers on purpose: one here is a half-started
+      // service (its key not answering yet, say), so it's tried again too.
+      if (p.blockers.length) return false;
+      if (
+        !(await this.store.listApps()).some((a) => a.id === p.descriptor.id)
+      ) {
+        await this.store.putApp({
+          id: p.descriptor.id,
+          descriptor: p.descriptor,
+          installedAt: new Date().toISOString(),
+          transcriptsEnabled: true,
+          analysisEnabled: false,
+          signature: p.signature,
+          installSubject: crypto.randomUUID(),
+        });
+        await this.store.appendAudit({
+          appId: p.descriptor.id,
+          kind: "install",
+          detail: `added with the demo, nothing granted; ${p.descriptor.mode}, level ${p.descriptor.level}`,
+        });
+      }
+      return true;
+    } catch {
+      // Unreachable right now (a cold start, say).
+      return false;
+    }
   }
 
   /** Picks up how installed services now look. Only appearance: anything they can access still needs the install review. */
