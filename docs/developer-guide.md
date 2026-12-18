@@ -96,7 +96,7 @@ To try your own app, serve an Agent Card at
 input bar. During the mock phase `http://localhost` is allowed; everywhere
 else apps must use HTTPS.
 
-The smallest working app is [examples/hello-agent/server.ts](../examples/hello-agent/server.ts), about 100 lines.
+The smallest working app is [examples/hello-agent/server.ts](../examples/hello-agent/server.ts), about 150 lines.
 
 ---
 

@@ -8,7 +8,7 @@ export const GUIDES: DocPage[] = [
   {
     href: "/docs/first-app",
     title: "Build your first app",
-    blurb: "A chat agent BlankFrame can install, in about 100 lines.",
+    blurb: "A chat agent BlankFrame can install, in about 150 lines.",
   },
   {
     href: "/docs/cards",

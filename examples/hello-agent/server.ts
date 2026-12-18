@@ -4,7 +4,17 @@
 //   npx tsx examples/hello-agent/server.ts
 //   then add localhost:5101 in BlankFrame.
 
-import { aboutPage, json, lastUserText, preflight, readContext, serve, sse, verifyRequest, words } from "../_lib/http";
+import {
+  aboutPage,
+  json,
+  lastUserText,
+  preflight,
+  readContext,
+  serve,
+  sse,
+  verifyRequest,
+  words,
+} from "../_lib/http";
 
 const PORT = 5101;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -31,7 +41,14 @@ const card = {
       },
     ],
   },
-  skills: [{ id: "hello", name: "Say hello", description: "Greets you", tags: ["demo"] }],
+  skills: [
+    {
+      id: "hello",
+      name: "Say hello",
+      description: "Greets you",
+      tags: ["demo"],
+    },
+  ],
 };
 // #endregion card
 
@@ -52,8 +69,18 @@ async function* run(input: RunInput) {
   // The user answered our question from an earlier run.
   const answer = input.resume?.[0];
   if (answer) {
-    yield* words(`m_${runId}`, answer.status === "resolved" ? "Done. Let's start over." : "Okay, nothing changed.");
-    yield { type: "RUN_FINISHED", threadId, runId, outcome: { type: "success" } };
+    yield* words(
+      `m_${runId}`,
+      answer.status === "resolved"
+        ? "Done. Let's start over."
+        : "Okay, nothing changed.",
+    );
+    yield {
+      type: "RUN_FINISHED",
+      threadId,
+      runId,
+      outcome: { type: "success" },
+    };
     return;
   }
   // #endregion resume
@@ -63,10 +90,21 @@ async function* run(input: RunInput) {
   // #region interrupt
   // Ask before doing anything the user can't undo.
   if (/\breset\b/i.test(text)) {
-    yield { type: "RUN_FINISHED", threadId, runId, outcome: {
-      type: "interrupt",
-      interrupts: [{ id: `confirm_${runId}`, reason: "confirmation", message: "Reset our conversation?" }],
-    } };
+    yield {
+      type: "RUN_FINISHED",
+      threadId,
+      runId,
+      outcome: {
+        type: "interrupt",
+        interrupts: [
+          {
+            id: `confirm_${runId}`,
+            reason: "confirmation",
+            message: "Reset our conversation?",
+          },
+        ],
+      },
+    };
     return;
   }
   // #endregion interrupt
@@ -74,7 +112,10 @@ async function* run(input: RunInput) {
   // #region greet
   // Only present if the user ticked "See your name…" when adding the app.
   const name = readContext(input.context).profile?.claims?.name;
-  yield* words(`m_${runId}`, `${name ? `Hello, ${name}!` : "Hello!"} You said: ${text}`);
+  yield* words(
+    `m_${runId}`,
+    `${name ? `Hello, ${name}!` : "Hello!"} You said: ${text}`,
+  );
   // #endregion greet
 
   yield { type: "RUN_FINISHED", threadId, runId, outcome: { type: "success" } };
@@ -87,7 +128,8 @@ serve(PORT, async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
-  if (url.pathname === "/.well-known/agent-card.json") return json(req, card, { isPublic: true });
+  if (url.pathname === "/.well-known/agent-card.json")
+    return json(req, card, { isPublic: true });
 
   if (url.pathname === "/agui" && req.method === "POST") {
     const user = await verifyRequest(req, ORIGIN);

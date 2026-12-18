@@ -18,7 +18,8 @@ let endsAt = 0;
 
 client.agent.onEvent(({ event }) => {
   if (event.type === "STATE_SNAPSHOT") state = event.snapshot as typeof state;
-  if (event.type === "STATE_DELTA") state = applyPatch(state, event.delta as never);
+  if (event.type === "STATE_DELTA")
+    state = applyPatch(state, event.delta as never);
   if (event.type === "STATE_SNAPSHOT" || event.type === "STATE_DELTA") {
     endsAt = state.running ? Date.now() + (state.minutes ?? 25) * 60_000 : 0;
     render();
@@ -27,9 +28,12 @@ client.agent.onEvent(({ event }) => {
 // #endregion state
 
 function render() {
-  const left = endsAt ? Math.max(0, endsAt - Date.now()) : (state.minutes ?? 25) * 60_000;
+  const left = endsAt
+    ? Math.max(0, endsAt - Date.now())
+    : (state.minutes ?? 25) * 60_000;
   const s = Math.round(left / 1000);
-  $("clock").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  $("clock").textContent =
+    `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   $("status").textContent = state.running ? "Focusing" : "Ready";
 }
 setInterval(render, 1000);
@@ -42,14 +46,21 @@ onThread((id) => (threadId = id));
 
 client.audio.onTranscript(({ role, text, final }) => {
   if (role !== "user" || !final) return;
-  client.agent.run({ threadId, messages: [{ role: "user", content: text }] }).catch((e) => console.warn(e));
+  client.agent
+    .run({ threadId, messages: [{ role: "user", content: text }] })
+    .catch((e) => console.warn(e));
 });
 // #endregion voice
 
 // #region context
 $("taste").addEventListener("click", async () => {
-  const { granted } = await client.context.request(["context.memory.read:music"], "To suggest focus music");
-  $("taste").textContent = granted.length ? "Using your music taste" : "Use my music taste";
+  const { granted } = await client.context.request(
+    ["context.memory.read:music"],
+    "To suggest focus music",
+  );
+  $("taste").textContent = granted.length
+    ? "Using your music taste"
+    : "Use my music taste";
 });
 // #endregion context
 
@@ -58,6 +69,13 @@ $("taste").addEventListener("click", async () => {
 void client.input.configure({
   width: 560,
   placeholder: "Start 25 minutes…",
-  theme: { background: "#14241d", foreground: "#e6f4ec", border: "#3d7a62", accent: "#3d7a62", accentForeground: "#ffffff", radius: 12 },
+  theme: {
+    background: "#14241d",
+    foreground: "#e6f4ec",
+    border: "#3d7a62",
+    accent: "#3d7a62",
+    accentForeground: "#ffffff",
+    radius: 12,
+  },
 });
 // #endregion input

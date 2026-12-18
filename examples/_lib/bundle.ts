@@ -9,9 +9,15 @@ const cache = new Map<string, Promise<string>>();
 export function bundle(file: string): Promise<string> {
   let p = cache.get(file);
   if (!p) {
-    p = build({ entryPoints: [path.resolve(file)], bundle: true, format: "esm", target: "es2022", minify: true, write: false, logLevel: "silent" }).then(
-      (r) => r.outputFiles[0].text,
-    );
+    p = build({
+      entryPoints: [path.resolve(file)],
+      bundle: true,
+      format: "esm",
+      target: "es2022",
+      minify: true,
+      write: false,
+      logLevel: "silent",
+    }).then((r) => r.outputFiles[0].text);
     cache.set(file, p);
   }
   return p;

@@ -92,13 +92,23 @@ class BfComposer extends HTMLElement {
     const r = await client.audio.start(currentThread);
     this.setMic(r.ok);
     if (r.ok && r.threadId) setThread(r.threadId);
-    if (!r.ok) this.dispatchEvent(new CustomEvent("bf-error", { detail: r.error, bubbles: true, composed: true }));
+    if (!r.ok)
+      this.dispatchEvent(
+        new CustomEvent("bf-error", {
+          detail: r.error,
+          bubbles: true,
+          composed: true,
+        }),
+      );
   }
 
   setMic(on: boolean) {
     this.micOn = on;
     this.micBtn?.setAttribute("aria-pressed", String(on));
-    this.micBtn?.setAttribute("aria-label", on ? "Stop microphone" : "Start microphone");
+    this.micBtn?.setAttribute(
+      "aria-label",
+      on ? "Stop microphone" : "Start microphone",
+    );
   }
 
   private queue: Promise<void> = Promise.resolve();
@@ -108,18 +118,33 @@ class BfComposer extends HTMLElement {
     const text = this.input.value.trim();
     if (!text || !client) return;
     this.input.value = "";
-    this.dispatchEvent(new CustomEvent("bf-user-message", { detail: text, bubbles: true, composed: true }));
+    this.dispatchEvent(
+      new CustomEvent("bf-user-message", {
+        detail: text,
+        bubbles: true,
+        composed: true,
+      }),
+    );
     this.queue = this.queue.then(() => this.runOne(text));
     return this.queue;
   }
 
   private async runOne(text: string) {
     try {
-      const r = await client!.agent.run({ threadId: currentThread, messages: [{ role: "user", content: text }] });
+      const r = await client!.agent.run({
+        threadId: currentThread,
+        messages: [{ role: "user", content: text }],
+      });
       setThread(r.threadId);
       await runEnded(r.runId);
     } catch (e) {
-      this.dispatchEvent(new CustomEvent("bf-error", { detail: e instanceof Error ? e.message : String(e), bubbles: true, composed: true }));
+      this.dispatchEvent(
+        new CustomEvent("bf-error", {
+          detail: e instanceof Error ? e.message : String(e),
+          bubbles: true,
+          composed: true,
+        }),
+      );
     }
   }
 }
@@ -139,9 +164,12 @@ class BfTranscript extends HTMLElement {
       li.assistant { align-self: flex-start; background: var(--bf-assistant-bg, rgba(127,127,127,.15)); }
     </style><ol part="list" aria-live="polite"></ol>`;
     this.list = root.querySelector("ol")!;
-    const onUser = (e: Event) => this.add("user", (e as CustomEvent<string>).detail);
+    const onUser = (e: Event) =>
+      this.add("user", (e as CustomEvent<string>).detail);
     document.addEventListener("bf-user-message", onUser);
-    this.offs.push(() => document.removeEventListener("bf-user-message", onUser));
+    this.offs.push(() =>
+      document.removeEventListener("bf-user-message", onUser),
+    );
     if (client) this.offs.push(client.agent.onEvent((p) => this.onEvent(p)));
     if (client) {
       this.offs.push(
@@ -169,14 +197,19 @@ class BfTranscript extends HTMLElement {
 
   private onEvent({ event }: AgentEventParams) {
     const id = String(event.messageId ?? "");
-    if (event.type === "TEXT_MESSAGE_START") this.live.set(id, this.add("assistant", ""));
+    if (event.type === "TEXT_MESSAGE_START")
+      this.live.set(id, this.add("assistant", ""));
     if (event.type === "TEXT_MESSAGE_CONTENT") {
       const li = this.live.get(id) ?? this.add("assistant", "");
       this.live.set(id, li);
       li.textContent += String(event.delta ?? "");
     }
     if (event.type === "TEXT_MESSAGE_END") this.live.delete(id);
-    if (event.type === "RUN_ERROR") this.add("assistant", `⚠️ ${String(event.message ?? "Something went wrong.")}`);
+    if (event.type === "RUN_ERROR")
+      this.add(
+        "assistant",
+        `⚠️ ${String(event.message ?? "Something went wrong.")}`,
+      );
   }
 }
 
@@ -208,7 +241,10 @@ class BfMic extends HTMLElement {
 }
 
 /** Registers the blocks, bound to a connected client. Call once. */
-export function defineBlocks(c: BlankFrameClient, { input = true }: { input?: boolean } = {}) {
+export function defineBlocks(
+  c: BlankFrameClient,
+  { input = true }: { input?: boolean } = {},
+) {
   client = c;
   c.agent.onEvent(onAgentEvent);
   // By default, what the user sends through the frame's input bar runs the app's
@@ -217,7 +253,11 @@ export function defineBlocks(c: BlankFrameClient, { input = true }: { input?: bo
     let queue: Promise<void> = Promise.resolve();
     c.input.onInput(({ text, files }) => {
       if (!text && !files?.length) return;
-      document.dispatchEvent(new CustomEvent("bf-user-message", { detail: text || files!.map((f) => f.name).join(", ") }));
+      document.dispatchEvent(
+        new CustomEvent("bf-user-message", {
+          detail: text || files!.map((f) => f.name).join(", "),
+        }),
+      );
       queue = queue.then(async () => {
         try {
           const r = await c.agent.run({
@@ -228,13 +268,19 @@ export function defineBlocks(c: BlankFrameClient, { input = true }: { input?: bo
           setThread(r.threadId);
           await runEnded(r.runId);
         } catch (e) {
-          document.dispatchEvent(new CustomEvent("bf-error", { detail: e instanceof Error ? e.message : String(e) }));
+          document.dispatchEvent(
+            new CustomEvent("bf-error", {
+              detail: e instanceof Error ? e.message : String(e),
+            }),
+          );
         }
       });
     });
   }
-  if (!customElements.get("bf-composer")) customElements.define("bf-composer", BfComposer);
-  if (!customElements.get("bf-transcript")) customElements.define("bf-transcript", BfTranscript);
+  if (!customElements.get("bf-composer"))
+    customElements.define("bf-composer", BfComposer);
+  if (!customElements.get("bf-transcript"))
+    customElements.define("bf-transcript", BfTranscript);
   if (!customElements.get("bf-mic")) customElements.define("bf-mic", BfMic);
 }
 

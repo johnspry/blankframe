@@ -18,7 +18,7 @@ export default function FirstApp() {
     <>
       <PageHeader
         title="Build your first app"
-        lead="You’ll build Hello agent: a chat agent that greets people by name and asks before doing anything it can’t undo. BlankFrame draws the chat; you write about 100 lines of server code."
+        lead="You’ll build Hello agent: a chat agent that greets people by name and asks before doing anything it can’t undo. BlankFrame draws the chat; you write about 150 lines of server code."
         time="About 15 minutes · Level 0 · AG-UI"
       />
 

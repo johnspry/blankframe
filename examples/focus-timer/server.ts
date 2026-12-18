@@ -8,7 +8,18 @@
 import path from "node:path";
 import { WebSocketServer } from "ws";
 import { bundle } from "../_lib/bundle";
-import { BROWSER_ORIGIN, json, lastUserText, preflight, readContext, serve, sse, verifyRequest, verifyToken, words } from "../_lib/http";
+import {
+  BROWSER_ORIGIN,
+  json,
+  lastUserText,
+  preflight,
+  readContext,
+  serve,
+  sse,
+  verifyRequest,
+  verifyToken,
+  words,
+} from "../_lib/http";
 
 const PORT = 5104;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -30,13 +41,27 @@ const card = {
           transport: { agui: "/agui" },
           level: 2,
           ui: { entry: `${ORIGIN}/` },
-          audio: { input: ["stream"], formats: ["pcm16"], stream: `ws://localhost:${PORT}/audio` },
-          scopes: { install: [], runtime: ["context.memory.read:music", "audio.input"] },
+          audio: {
+            input: ["stream"],
+            formats: ["pcm16"],
+            stream: `ws://localhost:${PORT}/audio`,
+          },
+          scopes: {
+            install: [],
+            runtime: ["context.memory.read:music", "audio.input"],
+          },
         },
       },
     ],
   },
-  skills: [{ id: "focus", name: "Focus", description: "Runs focus sessions", tags: ["focus", "timer"] }],
+  skills: [
+    {
+      id: "focus",
+      name: "Focus",
+      description: "Runs focus sessions",
+      tags: ["focus", "timer"],
+    },
+  ],
 };
 // #endregion card
 
@@ -66,21 +91,30 @@ async function* run(input: RunInput) {
   const text = lastUserText(input.messages);
 
   // BlankFrame sends back the state we left last time, so this server keeps none.
-  if (input.state?.minutes === undefined) yield { type: "STATE_SNAPSHOT", snapshot: { minutes: 25, running: false } };
+  if (input.state?.minutes === undefined)
+    yield { type: "STATE_SNAPSHOT", snapshot: { minutes: 25, running: false } };
 
   const minutes = /(\d{1,3})\s*min/i.exec(text)?.[1];
   let reply: string;
   if (minutes) {
-    yield { type: "STATE_DELTA", delta: [
-      { op: "replace", path: "/minutes", value: Number(minutes) },
-      { op: "replace", path: "/running", value: true },
-    ] };
+    yield {
+      type: "STATE_DELTA",
+      delta: [
+        { op: "replace", path: "/minutes", value: Number(minutes) },
+        { op: "replace", path: "/running", value: true },
+      ],
+    };
     reply = `Started a ${minutes} minute focus session.`;
     // Shared only if the user allowed it, and only what they marked shareable.
-    const music = readContext(input.context)["context.memory.read:music"]?.items?.[0]?.text;
-    if (music) reply += ` Based on what you've shared (“${music}”), try something instrumental.`;
+    const music = readContext(input.context)["context.memory.read:music"]
+      ?.items?.[0]?.text;
+    if (music)
+      reply += ` Based on what you've shared (“${music}”), try something instrumental.`;
   } else if (/\b(stop|pause)\b/i.test(text)) {
-    yield { type: "STATE_DELTA", delta: [{ op: "replace", path: "/running", value: false }] };
+    yield {
+      type: "STATE_DELTA",
+      delta: [{ op: "replace", path: "/running", value: false }],
+    };
     reply = "Paused.";
   } else {
     reply = "Say “start 25 minutes” or “pause”.";
@@ -113,21 +147,36 @@ const server = serve(PORT, async (req) => {
   const url = new URL(req.url);
   const pre = preflight(req);
   if (pre) return pre;
-  if (url.pathname === "/.well-known/agent-card.json") return json(req, card, { isPublic: true });
+  if (url.pathname === "/.well-known/agent-card.json")
+    return json(req, card, { isPublic: true });
   if (url.pathname === "/agui" && req.method === "POST") {
-    if (!(await verifyRequest(req, ORIGIN))) return json(req, { error: "invalid token" }, { status: 401 });
+    if (!(await verifyRequest(req, ORIGIN)))
+      return json(req, { error: "invalid token" }, { status: 401 });
     return sse(req, run((await req.json()) as RunInput));
   }
   // The page and its script both carry the CSP.
-  if (url.pathname === "/") return new Response(PAGE, { headers: { "Content-Type": "text/html", "Content-Security-Policy": CSP } });
-  if (url.pathname === "/page.js") return new Response(pageScript, { headers: { "Content-Type": "text/javascript", "Content-Security-Policy": CSP } });
+  if (url.pathname === "/")
+    return new Response(PAGE, {
+      headers: { "Content-Type": "text/html", "Content-Security-Policy": CSP },
+    });
+  if (url.pathname === "/page.js")
+    return new Response(pageScript, {
+      headers: {
+        "Content-Type": "text/javascript",
+        "Content-Security-Policy": CSP,
+      },
+    });
   return json(req, { error: "not found" }, { status: 404 });
 });
 // #endregion serve
 
 // #region audio
 // bf-audio/0: BlankFrame captures the mic and streams 16 kHz PCM16 here.
-const wss = new WebSocketServer({ server, path: "/audio", handleProtocols: (p) => (p.has("bf-audio.v0") ? "bf-audio.v0" : false) });
+const wss = new WebSocketServer({
+  server,
+  path: "/audio",
+  handleProtocols: (p) => (p.has("bf-audio.v0") ? "bf-audio.v0" : false),
+});
 
 wss.on("connection", (ws, req) => {
   if (req.headers.origin !== BROWSER_ORIGIN) return ws.close(1008, "origin");
@@ -144,7 +193,11 @@ wss.on("connection", (ws, req) => {
           verified = true;
           send({ type: "ready" });
         } catch {
-          send({ type: "error", code: "unauthorized", message: "Token rejected" });
+          send({
+            type: "error",
+            code: "unauthorized",
+            message: "Token rejected",
+          });
           ws.close(1008, "unauthorized");
         }
       }
@@ -154,9 +207,20 @@ wss.on("connection", (ws, req) => {
     // Each binary frame is 20 ms of audio. Feed them to your speech-to-text here.
     // This example pretends: after 1 s of audio it "hears" a fixed phrase.
     frames++;
-    if (frames === 25) send({ type: "transcript", role: "user", text: "start 10", final: false });
+    if (frames === 25)
+      send({
+        type: "transcript",
+        role: "user",
+        text: "start 10",
+        final: false,
+      });
     if (frames === 50) {
-      send({ type: "transcript", role: "user", text: "start 10 minutes", final: true });
+      send({
+        type: "transcript",
+        role: "user",
+        text: "start 10 minutes",
+        final: true,
+      });
       frames = 0;
     }
   });

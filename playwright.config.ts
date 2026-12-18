@@ -11,9 +11,24 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: "http://localhost:3000", trace: "retain-on-failure" },
   webServer: [
-    { command: "npx tsx mocks/run.ts", url: "http://localhost:4006/.well-known/mcp/server-card.json", reuseExistingServer: true, timeout: 60_000 },
-    { command: "npx tsx examples/run-all.ts", url: "http://localhost:5104/.well-known/agent-card.json", reuseExistingServer: true, timeout: 60_000 },
-    { command: "npx next dev --turbopack --port 3000", url: "http://localhost:3000", reuseExistingServer: true, timeout: 120_000 },
+    {
+      command: "npx tsx mocks/run.ts",
+      url: "http://localhost:4006/.well-known/mcp/server-card.json",
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+    {
+      command: "npx tsx examples/run-all.ts",
+      url: "http://localhost:5104/.well-known/agent-card.json",
+      reuseExistingServer: true,
+      timeout: 60_000,
+    },
+    {
+      command: "npx next dev --turbopack --port 3000",
+      url: "http://localhost:3000",
+      reuseExistingServer: true,
+      timeout: 120_000,
+    },
   ],
   projects: [
     {
@@ -21,16 +36,28 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         // Set PW_CHROME_CHANNEL=chrome to use the installed Google Chrome instead of Playwright's Chromium.
-        ...(process.env.PW_CHROME_CHANNEL ? { channel: process.env.PW_CHROME_CHANNEL } : {}),
+        ...(process.env.PW_CHROME_CHANNEL
+          ? { channel: process.env.PW_CHROME_CHANNEL }
+          : {}),
         permissions: ["microphone"],
-        launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+        launchOptions: {
+          args: [
+            "--use-fake-ui-for-media-stream",
+            "--use-fake-device-for-media-stream",
+          ],
+        },
       },
     },
     {
       name: "firefox",
       use: {
         ...devices["Desktop Firefox"],
-        launchOptions: { firefoxUserPrefs: { "media.navigator.streams.fake": true, "media.navigator.permission.disabled": true } },
+        launchOptions: {
+          firefoxUserPrefs: {
+            "media.navigator.streams.fake": true,
+            "media.navigator.permission.disabled": true,
+          },
+        },
       },
     },
     { name: "webkit", use: { ...devices["Desktop Safari"] } },

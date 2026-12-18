@@ -7,7 +7,11 @@
 
 import path from "node:path";
 import { McpServer } from "@modelcontextprotocol/server";
-import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import {
+  RESOURCE_MIME_TYPE,
+  registerAppResource,
+  registerAppTool,
+} from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
 import { bundle } from "../_lib/bundle";
 import { aboutPage, json, preflight, serve } from "../_lib/http";
@@ -23,7 +27,14 @@ const serverCard = {
   description: "A to-do list your own model can use.",
   version: "1.0.0",
   remotes: [{ type: "streamable-http", url: `${ORIGIN}/mcp` }],
-  skills: [{ id: "todo", name: "To-dos", description: "Adds and lists to-dos", tags: ["todo", "tasks"] }],
+  skills: [
+    {
+      id: "todo",
+      name: "To-dos",
+      description: "Adds and lists to-dos",
+      tags: ["todo", "tasks"],
+    },
+  ],
   _meta: { "https://blankframe.dev/ext/app/v0": { level: 1 } },
 };
 // #endregion card
@@ -59,16 +70,32 @@ function makeServer(widgetScript: string) {
   registerAppTool(
     server,
     "list_todos",
-    { description: "Show the to-do list", inputSchema: z.object({}), _meta: { ui: { resourceUri: LIST_URI } } },
+    {
+      description: "Show the to-do list",
+      inputSchema: z.object({}),
+      _meta: { ui: { resourceUri: LIST_URI } },
+    },
     async () => ({
       content: [{ type: "text", text: `${todos.length} to-do(s).` }],
       structuredContent: { todos },
     }),
   );
 
-  registerAppResource(server, "To-do list", LIST_URI, { description: "The list" }, async () => ({
-    contents: [{ uri: LIST_URI, mimeType: RESOURCE_MIME_TYPE, text: widgetHtml(widgetScript) }],
-  }));
+  registerAppResource(
+    server,
+    "To-do list",
+    LIST_URI,
+    { description: "The list" },
+    async () => ({
+      contents: [
+        {
+          uri: LIST_URI,
+          mimeType: RESOURCE_MIME_TYPE,
+          text: widgetHtml(widgetScript),
+        },
+      ],
+    }),
+  );
   // #endregion tools
 
   return server;
@@ -81,7 +108,8 @@ serve(PORT, async (req) => {
   const url = new URL(req.url);
   const pre = preflight(req);
   if (pre) return pre;
-  if (url.pathname === "/.well-known/mcp/server-card.json") return json(req, serverCard, { isPublic: true });
+  if (url.pathname === "/.well-known/mcp/server-card.json")
+    return json(req, serverCard, { isPublic: true });
   if (url.pathname === "/mcp") return mcp(req);
   if (url.pathname === "/") return aboutPage(serverCard.title, PORT, "mcp");
   return json(req, { error: "not found" }, { status: 404 });
