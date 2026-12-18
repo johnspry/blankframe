@@ -165,6 +165,10 @@ All three start at the input bar, which routes each message once, on send (§9.5
 
 ### 3.2 Local-first
 
+> Your data resides solely on your device. BlankFrame does not store it in the cloud, and it does not exist on external servers. Of course, data is sent to apps that you use, and the frame's agent that you choose to use, but you are in control of that.
+
+The host server still learns which apps are added and used, because it signs their tokens and checks their pages. Removing that is Phase 4a of the [data architecture](data-architecture.md).
+
 - **The relay runs client-side,** in the host page or a dedicated worker. Conversation traffic goes straight from the user's web browser to the app's agent, so app endpoints must allow CORS from the host origin.
 - **All user data lives in IndexedDB on the user's device:** transcripts, state, Memory, grants, audit, usage and settings. Everything but the frame's settings and account is encrypted at rest (§14).
 - **The host server only:**

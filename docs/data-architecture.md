@@ -1,6 +1,6 @@
-# BlankFrame: User Data Architecture (Proposal 0.7)
+# BlankFrame: User Data Architecture (Proposal 0.8)
 
-**Status:** worked through one phase at a time. **Phases 1, 2 and 3 are built** (0.7); Phases 4–6 are proposals.
+**Status:** worked through one phase at a time. **Phases 1, 2 and 3 are built** (0.7); Phases 4–6 are proposals. Phase 4 was rewritten in 0.8: BlankFrame's servers hold none of your data.
 **Date:** 2026-12-10
 **Relates to:** spec §3.2 (local-first), §7.5 (transcripts), §10 (User Context), §11 (grants and audit), §12.6 (Memory), §13 (user-owned data).
 
@@ -11,7 +11,13 @@ The work is split into six phases. Each phase:
 - asks only the decisions that phase needs;
 - lists what it **keeps open on purpose**, so a later decision doesn't force earlier work to be redone.
 
-The phases are ordered by what each decision *locks in*. Decisions that shape the data come first, because everything else is built on them. Decisions about the server come late, because nothing earlier depends on them.
+The phases are ordered by what each decision *locks in*. Decisions that shape the data come first, because everything else is built on them. Decisions about copies elsewhere come late, because nothing earlier depends on them.
+
+## Where your data lives
+
+> Your data resides solely on your device. BlankFrame does not store it in the cloud, and it does not exist on external servers. Of course, data is sent to apps that you use, and the frame's agent that you choose to use, but you are in control of that.
+
+This is the rule the rest of the design serves (decided 2026-12-18). A copy exists somewhere else only if the person makes one, such as an export file.
 
 ## What people can count on
 
@@ -20,7 +26,7 @@ These are the promises the design has to keep, in the words a person would use. 
 1. **My data is on my device, and it's encrypted.**
 2. **Removing an app removes everything the frame kept about it,** including its conversations.
 3. **What I've learned about myself stays.** Memories and preferences that came from using an app stay in my profile after I remove the app.
-4. **My profile follows me to my other devices.**
+4. **I can bring my profile to my other devices,** through a place I choose.
 5. **It just works.** No passwords to manage, no unlocking every time, nothing technical to understand.
 
 How the phases keep them:
@@ -28,14 +34,14 @@ How the phases keep them:
 | Promise | Kept by |
 |---|---|
 | 1. On my device, encrypted | Phase 1 (local-first), Phase 3 (encryption on the device) |
-| 2. Removing an app removes its data | Phase 1 (one compartment per install, deleted with the app). Destroying the app's key (Phase 3) makes removal final for copies held elsewhere (Phase 4) and once unlocking needs a passkey (Phase 6) |
+| 2. Removing an app removes its data | Phase 1 (one compartment per install, deleted with the app). Destroying the app's key (Phase 3) makes removal final for copies held elsewhere (Phase 4b) and once unlocking needs a passkey (Phase 6) |
 | 3. What I've learned stays | Phase 1: memories live in the vault, not the app's compartment; their link back becomes "From a deleted conversation" |
-| 4. My profile follows me | Phase 4: a **locked copy** on the server that only the person's devices can open; Phase 6: passkeys unlock it on a new device |
+| 4. My profile comes with me | Today: export and import a file (Phase 2). Phase 4b: a locked copy in a place the person chooses; Phase 6: passkeys unlock it on a new device |
 | 5. It just works | Phase 3: stays unlocked on the device (3.2); Phase 6: passkeys, which already sync through Apple or Google, instead of passwords |
 
-**"On my device" and "on my other devices" together.** The person's devices hold the data and the keys. To reach another device, BlankFrame keeps a locked copy that it stores but can never read, the way password managers and end-to-end encrypted messengers work. Signing in on a new device and confirming with Face ID or a fingerprint brings About you across. Without signing in, everything stays on the one device. If every device is lost, a recovery key saved once gets the person back in (6.2).
+**"On my device" and "on my other devices" together.** BlankFrame runs no storage and no sync service. To reach another device, the person moves a file, or (Phase 4b) points BlankFrame at storage they already have, where it keeps a locked copy. The default is nowhere: everything stays on the one device.
 
-**Words to use in the product.** "Stored on this device, encrypted." "When you remove an app, its history is gone for good." "A locked copy that only your devices can open." Not a general "secure" or "encrypted" badge that suggests more than this.
+**Words to use in the product.** "Stored on this device, encrypted." "When you remove an app, its history is gone for good." "BlankFrame doesn't store your data." Not a general "secure" or "encrypted" badge that suggests more than this.
 
 ## Decision log
 
@@ -53,9 +59,11 @@ Answers are recorded here as each decision is made.
 | 3.1 | Encryption | Encrypt on the device at all? | **Decided:** yes, for promise 1 and as groundwork for the locked copy and passkeys |
 | 3.2 | Encryption | Stay unlocked by default? | **Decided:** yes, with a device key; "lock when I close BlankFrame" comes with passkeys in Phase 6 |
 | 3.3 | Encryption | What stays readable without the key | **Decided:** only a keyed hash of the id, the domain, compartment and revision; lookups are done in memory after unlocking |
-| 4.1 | Mirror | Store encrypted data on the server? (changes spec) | Open, **direction: yes** (promise 4) |
-| 4.2 | Mirror | What's backed up by default | Open, **direction:** About you (profile, preferences, memories); conversations stay on their device |
-| 4.3 | Mirror | Restore only, or several active devices | Open |
+| 4.1 | On your device | Do BlankFrame's servers ever hold your data, even locked? | **Decided:** no |
+| 4.2 | Your copy | What goes into a copy by default | Open, **direction:** About you (profile, preferences, memories) |
+| 4.3 | Your copy | Restore only, or several devices in use at once | Open |
+| 4.4 | On your device | Sign tokens for apps on the device | Open, recommendation: yes |
+| 4.5 | Your copy | Which places can be chosen first | Open |
 | 5.1 | Context | What the model receives, per purpose | Open, recommendation in [sharing-model.md](sharing-model.md) |
 | 5.2 | Context | Who marks memories as sensitive | Open, recommendation revised in [sharing-model.md](sharing-model.md) |
 | 5.3 | Context | Per-app trust levels | Open, recommendation in [sharing-model.md](sharing-model.md) |
@@ -84,7 +92,7 @@ These come from the spec or from the original request. They aren't up for decisi
 
 **Goal.** Split today's single IndexedDB database into a **Profile Vault** and an **Interaction Log**. Phase 1 fixes the *container* every record lives in, and deliberately leaves the shape of memories open. No encryption and no server yet.
 
-**Why first.** Everything else reads and writes these records: exports, encryption, the mirror and context assembly. Changing the container later means migrating every one of them. Changing what's *inside* it shouldn't need a migration.
+**Why first.** Everything else reads and writes these records: exports, encryption, copies elsewhere and context assembly. Changing the container later means migrating every one of them. Changing what's *inside* it shouldn't need a migration.
 
 ### Design principle: fix the envelope, leave the body open
 
@@ -246,7 +254,7 @@ BlankFrame config and settings are **out of scope** for this doc. They stay in t
 
 - **Decided (2026-12-10): per install.**
 - **Recommendation: per install.** It makes "remove app and history" final, and it matches what users expect from uninstalling.
-- **Locks in:** the unit of deletion, and later the unit of crypto-shredding (Phase 3) and of backup (Phase 4).
+- **Locks in:** the unit of deletion, and later the unit of crypto-shredding (Phase 3) and of backup (Phase 4b).
 
 **1.3 Does the audit trail survive app removal?**
 
@@ -403,8 +411,8 @@ Everything uses WebCrypto, so no new crypto dependency is needed.
 
 Why:
 - **It keeps promise 1.** Data at rest is encrypted, like a phone's built-in encryption: it protects what's stored, not someone using the computer while it's unlocked.
-- **It's the groundwork for promise 4.** Records are already sealed the way the locked copy would upload them, so Phase 4 needs no re-encryption, and the key hierarchy is ready for passkeys (Phase 6).
-- **It makes removal final where it can be.** Removing an app destroys its compartment key. That makes the app's data unreadable in copies held elsewhere (the locked copy and its backups, Phase 4), and on this device once unlocking needs a passkey (Phase 6).
+- **It's the groundwork for promise 4.** Records are already sealed the way a locked copy would hold them, so Phase 4b needs no re-encryption, and the key hierarchy is ready for passkeys (Phase 6).
+- **It makes removal final where it can be.** Removing an app destroys its compartment key. That makes the app's data unreadable in copies held elsewhere (a locked copy and its backups, Phase 4b), and on this device once unlocking needs a passkey (Phase 6).
 
 **What destroying the key doesn't add on this device, yet (corrected 2026-12-17).** An earlier version of this section said that once the key is destroyed, leftovers on disk can never be read. With stay-unlocked (3.2) that isn't so. The app's wrapped key lingers on disk the same way its data does, and the device key that unwraps it stays in the profile folder. Someone with the raw disk could recover a removed app's leftovers, exactly as with plain deletion. Promise 2 is kept by deletion (Phase 1): BlankFrame, and the person, can't get the history back.
 
@@ -414,7 +422,7 @@ What it doesn't protect against, for the record:
 
 The product says only what's true: "Stored on this device, encrypted. When you remove an app, its history is gone for good."
 
-Considered: skipping it now and encrypting only the locked copy in Phase 4. Simpler, but "stored on this device, encrypted" wouldn't be true, and Phase 4 would have to build the key hierarchy anyway.
+Considered: skipping it now and encrypting only a locked copy in Phase 4. Simpler, but "stored on this device, encrypted" wouldn't be true, and Phase 4 would have to build the key hierarchy anyway.
 
 **3.2 Stay unlocked by default?** **Decided (2026-12-17): yes.**
 
@@ -439,7 +447,7 @@ Nobody using BlankFrame sees this choice, so it takes the safest option.
 
 ### Kept open on purpose
 
-- **Mirror-ready format.** Records are sealed in exactly the format the mirror would upload, so deciding 4.1 later needs no re-encryption.
+- **Copy-ready format.** Records are sealed in exactly the format a copy elsewhere would hold, so making one needs no re-encryption.
 - **Unlock methods.** The hierarchy doesn't care which unlock method is used, so 6.1 can add or change methods without touching data.
 
 ### Built (2026-12-17)
@@ -472,62 +480,64 @@ How it came out, where it differs from the plan above or adds to it:
 
 ---
 
-## Phase 4: Encrypted mirror (backend)
+## Phase 4a: Nothing about you on BlankFrame's servers
 
-**Goal.** An optional server that stores ciphertext so the user can restore on a new device. The server never sees a key or any plaintext.
+**Goal.** BlankFrame's server delivers the web app and learns as little as possible about who uses it, and how.
 
-**Why fourth.** It's the only phase that changes the spec, and nothing earlier depends on it.
+**Why fourth.** Profile, preferences and history already stay on the device. What's left is what the server learns by helping.
+
+### What the server sees today (checked 2026-12-18)
+
+| Request | What it carries | What it reveals |
+|---|---|---|
+| Loading the web app | IP address | That someone uses BlankFrame |
+| `POST /api/oidc/token`, before talking to an app, then about every 10 minutes of use | The app's address, identity scopes, and the mock account id or a per-install id | Which apps a person uses, and when |
+| `GET /api/inspect`, when an app is added | The address of the app's page | Which apps a person adds |
+
+No profile, preferences, memories or conversations are sent. The token route would accept profile claims, but the frame sends none. Nothing is stored by these routes, though a hosting provider may keep request logs.
 
 ### What gets built
 
-- **Route handlers under `app/api/mirror/`,** over a `BlobStore` interface. In the mock phase it's in memory, held in a `globalThis` singleton like the OIDC keys. Next 16 route-handler conventions must be checked against `node_modules/next/dist/docs/` first.
+- **Tokens signed on the device.** Each install has its own key, and apps verify tokens without asking BlankFrame's server. Self-Issued OpenID Provider (SIOPv2) is the standard to check first. This changes how apps verify tokens, so the developer guide, spec §10.1 and the examples change with it.
+- **Install checks that don't name the app to the server,** or, where a web app can't read another site's headers itself, a plain statement that the server is asked.
+- **Remove what invites server-side data:** the token route, the unused claims it accepts, and the opt-in model proxy in spec §3.2.
 
-  | Method | Path | Purpose |
-  |---|---|---|
-  | `GET`, `PUT`, `DELETE` | `/api/mirror/keys[/:method]` | Wrapped Root Key copies |
-  | `GET`, `PUT` | `/api/mirror/vault[/:id]` | Sealed vault records. `If-Match: <rev>` rejects lost updates. |
-  | `GET`, `PUT`, `DELETE` | `/api/mirror/history/:compartment[/:segment]` | Sealed history segments |
-  | `DELETE` | `/api/mirror/account` | Remove everything |
+### The limit of a web app
 
-- **History segments.** Messages are uploaded in padded batches, not one at a time. The server then sees a few uniform blobs instead of a timing trace.
-- **Account minimisation.** No email is needed. Request logs aren't tied to the account.
+Whoever serves the web app could ship a version that reads everything once it's unlocked. Encryption doesn't prevent that. Narrowing it means an installable app with pinned releases that can be checked, self-hosting, and in time a desktop app. That's recorded here and not part of Phase 4a.
 
-**What the server can see:**
-- the account ID and passkey public credentials;
-- wrapped keys, which are useless without the user;
-- blob counts and padded sizes;
-- rough upload times.
+**Done when:** an end-to-end test adds and uses each demo app, and no request to BlankFrame's server names it (or the exception is documented).
 
-**What it can't see:** content, app names (compartment IDs are random), timestamps inside records, usage or grants.
+---
+
+## Phase 4b: A copy in a place you choose
+
+**Goal.** A person can bring About you to another device through storage they control. BlankFrame runs none of it.
+
+| The person chooses | What happens |
+|---|---|
+| Nowhere (default) | Everything stays on this device |
+| A file | Export and import (built, Phase 2) |
+| Their own storage | A locked copy in a synced folder or cloud drive they already have |
+| A server they or their business run | A locked copy there |
+
+Records are already sealed one at a time (Phase 3), so the copy needs no re-encryption. BlankFrame needs no account for this.
 
 ### Decisions
 
-**4.1 Store encrypted data on the server at all?** *(changes spec §3.2 and §1.3)* **Direction (2026-12-17): yes,** for promise 4. Still to confirm when Phase 4 starts, since it changes the spec. In the product it's "a locked copy that only your devices can open", and it needs signing in: without an account, everything stays on the one device.
+**4.2 What goes into a copy.** **Direction: About you.** Conversations stay on their device unless the person turns them on, app by app.
 
-| Option | Trade-off |
-|---|---|
-| **Optional zero-knowledge mirror** (recommended) | The user can survive clearing browser data or losing a device. |
-| Stay purely local; file export only (Phase 2) | The most private option, and fragile: clearing browser data loses everything that wasn't exported. |
+**4.3 Restore only, or several devices.** Taking the highest `rev` per record is enough for restoring, but silently drops one of two edits made apart. Decide which the promise means before building.
 
-**4.2 What's backed up by default.** **Direction (2026-12-17): About you** (profile, preferences and memories). Conversations stay on the device where they happened.
-- **Recommendation:** the vault is on. History is off, and the user turns it on per compartment.
-- This also keeps promise 2 simple: conversations aren't on the server, so removing an app doesn't need to reach it.
-- History is larger and more sensitive, so the user chooses which apps to back up.
+**4.5 Which places first.** Browsers differ: not all can write to a folder, and each cloud drive needs its own connector. Check this before promising any.
 
-**4.3 Restore only, or several active devices.**
+### Also to settle
 
-Promise 4 reads as everyday use on more than one device, not only restoring after a loss. Highest `rev` per record already keeps two active devices roughly in step for About you, where each item is small and edited rarely. Check that against real use when Phase 4 starts.
+- **The key on a new device.** Passkeys and the recovery key are Phase 6. A copy is only as private as the way its key travels, so the recovery key probably moves into 4b.
+- **What doesn't travel.** Apps and permissions are part of activity, so they stay behind. Memories whose source isn't on the new device shouldn't be labelled as from a deleted conversation.
+- **Old copies.** Encryption stops the storage reading or relabelling records, not holding one back or returning an earlier one.
 
-| Option | Behaviour |
-|---|---|
-| **Restore, with the highest `rev` winning per record** (recommended) | Handles a single user moving between devices. |
-| Live multi-device sync | Needs CRDTs. Stays out of scope (§1.3). |
-
-### Kept open on purpose
-
-- **The real storage backend.** Postgres plus object storage, or S3 alone, can be chosen later. It sits behind the `BlobStore` interface.
-
-**Done when:** in Playwright, a fresh browser profile signs in with the mock account and restores the vault.
+**Done when:** a fresh browser profile, given only the chosen place and the recovery key, restores About you.
 
 ---
 
@@ -593,7 +603,7 @@ Promise 4 reads as everyday use on more than one device, not only restoring afte
 
 **6.2 Recovery key: required or optional.**
 - If every passkey and the recovery key are lost, the data can't be recovered, and BlankFrame can't help.
-- **Recommendation:** require the user to save the recovery key when setting up the mirror (4.1). Make it optional for local-only use.
+- **Recommendation:** require the user to save the recovery key when setting up a copy elsewhere (4b). Make it optional for local-only use.
 
 **Done when:**
 - a real passkey unlocks the vault in Chromium;
@@ -616,5 +626,6 @@ Promise 4 reads as everyday use on more than one device, not only restoring afte
 | `lib/data/vault-store.ts`, `lib/data/history-store.ts` | 3 ✅ | Sealed rows, same functions |
 | `lib/host/store.ts` | 3 ✅ | Unlocks at start; `lock()` and `unlock()`. App removal destroys the key in `HistoryStore.removeCompartment` |
 | `lib/host/host.ts` | 6 | Lock and unlock in the interface, with passkeys |
-| `app/api/mirror/*` (new) | 4 | `BlobStore` route handlers |
-| `docs/blankframe-spec.md` | 4 | §1.3, §3.2, §7.5 and §13 updated if 4.1 is yes |
+| `app/api/oidc/*`, `lib/server/oidc.ts` | 4a | Removed once tokens are signed on the device |
+| `lib/data/` (new storage adapters) | 4b | The places a copy can go |
+| `docs/blankframe-spec.md` | 4a, 4b | §1.3, §3.2, §10.1 and §13 |
