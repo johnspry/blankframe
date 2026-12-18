@@ -15,6 +15,26 @@ emerging open standards: MCP, MCP Apps, A2UI, AG-UI, A2A and OpenID Connect.
 overview, the [live demo](https://blankframe-demo.fly.dev/demo) and the
 [docs](https://blankframe-demo.fly.dev/docs). Or run it yourself below.
 
+## What works today
+
+All of it runs against pretend services, in your browser:
+
+- **Add a service by its address,** see what it asks for, and untick what you
+  don't want to give.
+- **One input bar** for every service and for your own agent. The frame works
+  out which of you a message is for.
+- **Services at three levels:** a plain chat, a chat with their own cards and
+  widgets, or their whole interface. Voice too.
+- **Share by topic, when asked,** seeing exactly what would be sent.
+- **Your data,** stored on your device and encrypted, kept apart from each
+  service's history. Look through it, change it, download it, or bring a profile
+  in from another BlankFrame.
+
+Not built yet: a real AI model, passkeys, getting your profile onto another
+device without a file, and publishing the SDK. Suggesting memories from
+conversations is written but nothing in the interface starts it. The
+[data architecture](docs/data-architecture.md) sets out what comes next.
+
 ## What we'd love your thoughts on
 
 - Does the split make sense: the person owns the frame, the service owns the blank?
@@ -81,6 +101,10 @@ Chrome for the Chromium project.
   [`@blankframe/blocks`](packages/blocks/README.md): the page-side SDK and
   web components.
 - [Spec](docs/blankframe-spec.md): the design, and the reasons behind it.
+- [Data architecture](docs/data-architecture.md): how your data is stored,
+  encrypted and moved, phase by phase, with each decision recorded.
+- [Sharing model](docs/sharing-model.md): the proposal for how apps get your
+  data.
 - [Standards versions](docs/standards-versions.md): exact versions and wire
   details of each standard used.
 
