@@ -63,10 +63,10 @@ stand-in, so no model API key is needed.
    fly ips allocate-v6 --app blankframe-demo
    ```
 
-5. Deploy:
+5. Deploy, on one machine only:
 
    ```bash
-   fly deploy
+   fly deploy --ha=false
    ```
 
 6. Open `https://blankframe-demo.fly.dev`, go to the demo, sign in, and add a
@@ -76,7 +76,19 @@ stand-in, so no model API key is needed.
 ## Later deploys
 
 ```bash
-fly deploy
+fly deploy --ha=false
+```
+
+## Run exactly one machine
+
+The demo services keep their sessions in memory, and so does BlankFrame's
+sign-in key. With two machines, Fly spreads requests between them, and a
+service is asked about a session it never opened (Calendar says "Server not
+initialized"). `fly deploy` adds a second machine unless told not to. To go
+back to one:
+
+```bash
+fly scale count 1
 ```
 
 ## Afterwards
