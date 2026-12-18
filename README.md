@@ -125,9 +125,6 @@ Chrome for the Chromium project.
 | `mocks/` | The five mock apps, each on its own origin. |
 | `tests/unit`, `tests/e2e` | Vitest and Playwright. |
 
-The `app/api/chat` route, `app/assistant.tsx` and `components/assistant-ui`
-are left over from the assistant-ui starter and aren't used by the frame.
-
 ## Deploying the demo
 
 The hosted demo runs on one small Fly.io machine; see [DEPLOY.md](DEPLOY.md).

@@ -1,4 +1,3 @@
-import { withAui } from "@assistant-ui/next";
 import type { NextConfig } from "next";
 
 // The AI docs endpoints read these files at request time, so they need to ship with the routes.
@@ -22,4 +21,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withAui(nextConfig);
+export default nextConfig;
