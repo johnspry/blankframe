@@ -105,6 +105,8 @@ Chrome for the Chromium project.
   encrypted and moved, phase by phase, with each decision recorded.
 - [Sharing model](docs/sharing-model.md): the proposal for how apps get your
   data.
+- [Where should your data live?](docs/storage-options.md): an open question,
+  with the options so far. Views welcome.
 - [Standards versions](docs/standards-versions.md): exact versions and wire
   details of each standard used.
 
