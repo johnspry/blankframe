@@ -94,7 +94,8 @@ Chrome for the Chromium project.
 | `examples/` | The runnable apps the in-app guides are built around (ports 5101–5104). |
 | `components/frame/` | The frame UI: input bar, sidebar, install, consent and handoff dialogs, app panel, default chat, app views. |
 | `lib/bf/` | Protocol pieces with no browser state: card parsing, scopes, context envelopes, audio framing, CSP checks, card signatures, look-alike detection, JSON Patch. |
-| `lib/data/`, `components/frame/data/` | Phase 1 data ([data architecture](docs/data-architecture.md)): the Profile Vault and Interaction Log stores in IndexedDB, and the **Your data** panel, opened from the menu, which shows and changes them. |
+| `lib/data/`, `components/frame/data/` | The person's data ([data architecture](docs/data-architecture.md)): the Profile Vault and Interaction Log stores in IndexedDB, export and import, and the **Your data** panel, opened from the menu. |
+| `lib/crypto/` | Encryption of both stores on the device: keys, sealing and the cross-tab write lock. |
 | `lib/host/` | BlankFrame's runtime: local store (IndexedDB), grants, the agent relay (AG-UI and A2A adapters), MCP app sessions, the MCP Apps bridge host, audio capture, the assistant, and the mock model. |
 | `packages/sdk`, `packages/blocks` | What app pages use. Not published yet. |
 | `mocks/` | The five mock apps, each on its own origin. |

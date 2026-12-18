@@ -34,7 +34,8 @@ export default function Context() {
         </li>
         <li>
           <strong>Only what’s marked shareable is sent.</strong> A memory people
-          kept private never reaches you, even with the scope granted.
+          kept private or marked sensitive never reaches you, even with the
+          scope granted.
         </li>
         <li>
           <strong>You can read, never write.</strong> Apps can’t add to

@@ -37,8 +37,8 @@ export default function DocsHome() {
       </p>
       <AgentRoutes />
       <p className="text-muted-foreground text-sm">
-        Memory is separate: BlankFrame’s own agents can use conversations stored
-        on your device to suggest memories for you to keep.
+        Memory is separate: if you let it, your agent can use conversations
+        stored on your device to suggest memories for you to keep.
       </p>
 
       <h2>For developers: your interface, your AI</h2>
@@ -130,6 +130,24 @@ export default function DocsHome() {
         can see each item, and every app’s activity log.
       </p>
 
+      <h2>Your data stays with you</h2>
+      <ul>
+        <li>
+          <strong>On your device, encrypted.</strong> There’s no password to
+          type. It protects what’s stored, not someone using your computer while
+          it’s unlocked.
+        </li>
+        <li>
+          <strong>Removing a service removes its history.</strong> What you’ve
+          kept about yourself stays.
+        </li>
+        <li>
+          <strong>Take it with you.</strong> Download your profile or a
+          service’s conversations, or bring a profile in from another
+          BlankFrame.
+        </li>
+      </ul>
+
       <h2>Not another web browser</h2>
       <p>
         Browsers serve web apps. People are moving to a single AI interface, in
@@ -158,21 +176,24 @@ export default function DocsHome() {
             <strong>Memory is separate from any service’s conversation.</strong>{" "}
             An analysis pass on your model reads transcripts stored on your
             device and suggests memories. It has no tools, and suggestions stay
-            private until you confirm them. It’s on by default, you can turn it
-            off per service, and services can’t opt out. Labels you set stay
-            yours: on its own, the agent can only make things more private.
+            private until you confirm them. It’s off for each service until you
+            turn it on, and services can’t opt out. Labels you set stay yours:
+            on its own, the agent can only make things more private. (In this
+            early version the analysis is built, but nothing starts it yet.)
           </p>
         </More>
 
         <More title="How your context moves between services">
           <p>
             Your profile, preferences and memories are stored on your device, in
-            IndexedDB, apart from your history with each service. A service asks
-            for a scope, such as
+            IndexedDB, apart from your history with each service. Both are
+            encrypted, and each service’s history has its own key, destroyed
+            when you remove it. A service asks for a scope, such as
             <code>context.memory.read:music</code>, and the browser shows
             exactly what would be shared. You choose once, or until you turn it
             off. Services can read what you grant, but never write to it. The
-            data model is described in <code>docs/data-architecture.md</code>.
+            data model, the encryption and its limits, and the export formats
+            are described in <code>docs/data-architecture.md</code>.
           </p>
         </More>
 

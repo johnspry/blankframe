@@ -1,9 +1,20 @@
-# BlankFrame — Specification (Draft 0.5)
+# BlankFrame — Specification (Draft 0.6)
 
 **Status:** draft for review. §18 describes what the reference build implements.
-**Date:** 2026-12-09
+**Date:** 2026-12-18
 
-### Changes since draft 0.4
+### Changes since draft 0.5
+
+These catch the spec up with the reference build. The reasons are in the
+[data architecture](data-architecture.md).
+
+1. **Two separate stores (§13).** About you (profile, preferences, memories) is kept apart from each app's history, one compartment per install.
+2. **Encrypted on the device (§3.2, §14).** Both stores are encrypted at rest and unlock automatically.
+3. **Export and import (§13).** The profile and each app's conversations download as separate files, and a profile can be brought in.
+4. **The activity log is shown (§11.4),** app by app, and goes when the app's history does (§15.2).
+5. **Removing an app keeps what was learned (§15.2).** Its compartment is deleted; memories stay in About you.
+
+### Changes from draft 0.4 to 0.5
 
 1. **The interface is the default (§3).** There are no tabs and no dashboard. A service fills the screen, and the frame adds only the input bar and a menu icon.
 2. **One input bar (§9.4).** All text, voice and files go through a bar the frame draws. A service can move, resize and restyle it, but can't hide or collapse it. Services **MUST NOT** provide their own free-form input to an AI.
@@ -152,7 +163,7 @@ All three start at the input bar, which routes each message once, on send (§9.5
 ### 3.2 Local-first
 
 - **The relay runs client-side,** in the host page or a dedicated worker. Conversation traffic goes straight from the user's web browser to the app's agent, so app endpoints must allow CORS from the host origin.
-- **All user data lives in IndexedDB on the user's device:** transcripts, state, Browser Memory, grants, audit, usage and settings.
+- **All user data lives in IndexedDB on the user's device:** transcripts, state, Browser Memory, grants, audit, usage and settings. Everything but the frame's settings and account is encrypted at rest (§14).
 - **The host server only:**
   - serves the frame;
   - runs the identity service (§10.1);
@@ -304,7 +315,8 @@ The relay normalises to AG-UI event types. This is internal: apps see it only th
 ### 7.5 Transcripts
 
 - **Stored locally by default.** User and assistant messages for every app are stored on the user's device (IndexedDB). They never leave it, except to the app itself as part of its own conversation.
-- **Per-app control.** The user can turn transcript storage off for any app, and can delete any app's history.
+- **Per-app control.** The user can turn transcript storage off for any app, keep conversations for 30 or 90 days only, and delete any app's history.
+- **Encrypted at rest** (§14).
 - **Not stored by default:** tool payloads, state snapshots beyond the latest (for restoring), and audio.
 
 ---
@@ -498,6 +510,8 @@ User Context is what the user has made **shareable**:
 
 **Apps never write to User Context.** Memory comes from the user and from the BlankFrame assistant's own analysis (§12.6).
 
+An item the user marks **sensitive**, or one past its expiry date, never reaches an app, even if it's marked shareable and the app holds the scope.
+
 ### 10.3 Delivery (push only)
 
 | Mode | How |
@@ -565,7 +579,7 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 ### 11.4 Visibility
 
 - **"What it can see"** (from the sidebar): what the service can currently see, each with a way to turn it off, and whether its conversations are saved or used to suggest memories.
-- **Audit log:** an append-only local log of every User Context delivery and audio session. It isn't shown as a list. The BlankFrame assistant can answer questions from it.
+- **Audit log:** an append-only local log of every User Context delivery and audio session, kept per app. **Your data** (from the menu) shows each app's log, and the BlankFrame assistant can answer questions from it.
 
 ---
 
@@ -619,6 +633,7 @@ Items marked `assistant-derived` are shareable only after the user confirms them
   - **No tools during analysis.** The analysis pass has **no tool access** and outputs only candidate items. A transcript can't trigger actions, even if it contains injected instructions.
   - **Confirm before sharing.** Derived items are `assistant-derived`. They stay private until the user confirms them, and they need confirming before they can be shared.
   - **User control.** Analysis can be turned off globally or per app.
+  - **In the reference build** the analysis pass is written and tested, but nothing in the interface starts it yet.
   - **Under the user's settings only.** Analysis follows the user's settings alone; apps aren't asked and can't opt out. It is off for each app until the user turns it on in "What it can see".
 
 ---
@@ -634,7 +649,14 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 | Usage telemetry | `usage_query` | Its own, with `context.usage.read` |
 | Grants, audit log, handoff log | Transparency | No |
 
-All of this is stored in IndexedDB on the user's device. The user can export or delete it. There is no cross-device sync (§1.3).
+All of this is stored in IndexedDB on the user's device, encrypted (§14). There is no cross-device sync (§1.3).
+
+- **Two separate stores.** About you (profile, preferences and Browser Memory) is the Profile Vault. Everything about using apps (transcripts, state, usage, grants, logs) is the Interaction Log, with one compartment per install.
+- **Export.** The profile downloads as `bf-profile/1` (JSON; sensitive items only if ticked) or copies as Markdown. One app's conversations download as `bf-history/1` (NDJSON). Either file can be protected with a passphrase. Grants, usage and logs aren't exported yet.
+- **Import.** A profile file can be brought in. Imported items come in private unless the user chooses to keep the file's sharing settings; derived items come back unconfirmed, and nothing deleted comes back.
+- **Delete.** Any item, conversation or app history can be deleted.
+
+Formats and import rules are in the [data architecture](data-architecture.md).
 
 ---
 
@@ -650,6 +672,7 @@ All of this is stored in IndexedDB on the user's device. The user can export or 
   - Context entries are labelled by scope.
   - The assistant, app sessions and transcript analysis all treat app-originated text as untrusted.
   - Analysis runs without tools (§12.6).
+- **Data at rest.** Each record is encrypted on its own (AES-GCM), and each app compartment has its own key, destroyed with the app. A non-extractable device key unlocks automatically. This protects stored data, not against script running in the frame, or against someone who copies the whole browser profile.
 - **Tokens** are short-lived, limited to granted scopes and bound to the app's origin.
 - **Network.** App frames' CSP is limited to `allowedOrigins`. The relay only calls endpoints declared in the app's card.
 
@@ -671,9 +694,10 @@ There is no store or registry. The user goes to an app's URL and accepts the ins
 - **Removing an app** is available next to each app in the sidebar, or through the assistant. Both ask the user to confirm.
 - **What removal does:**
   - revokes all grants;
-  - clears the app's iframe storage (its sign-in session);
-  - deletes its transcripts from this device, which the confirmation says first;
-  - offers the app's `dataDeletion` link.
+  - deletes its compartment from this device (conversations, state, usage and activity log) and destroys that compartment's key. The confirmation says conversations will be deleted first;
+  - keeps memories and preferences that came from it, which are the user's;
+  - offers the app's `dataDeletion` link. The frame can't clear the app's own iframe storage, such as its sign-in session.
+- **Adding it again** starts a new, empty compartment.
 
 ---
 
@@ -706,6 +730,8 @@ in the [developer guide](developer-guide.md).
 | Audio capture (`bf-audio/0`) | `lib/host/audio-capture.ts`, `lib/bf/audio.ts` | Frame-owned mic, PCM16 over WebSocket |
 | BlankFrame assistant, browser-hosted app sessions, transcript analysis | `lib/host/assistant.ts`, `lib/host/session.ts`, `lib/host/analysis.ts` | AI SDK mock model (`lib/host/model/mock.ts`) with rule-based tool calls |
 | Local store, grants, audit | `lib/host/store.ts`, `lib/data/`, `lib/host/grants.ts` | IndexedDB: Profile Vault and Interaction Log ([data architecture](data-architecture.md)) |
+| Encryption at rest | `lib/crypto/` | WebCrypto; unlocks with a device key |
+| Your data, export and import | `components/frame/data/`, `lib/data/portable.ts` | `bf-profile/1`, `bf-history/1` |
 | Bridge host side, `@blankframe/sdk`, blocks | `lib/host/bridge-host.ts`, `packages/sdk`, `packages/blocks` | SDK wraps the MCP Apps client SDK |
 | Identity (OIDC stand-in), User Context | `app/api/oidc/`, `lib/server/oidc.ts`, `lib/bf/context.ts` | Mock OP with JWKS |
 | Install checks | `lib/host/install.ts`, `app/api/inspect/` | Card discovery, signatures, CSP, look-alikes |
@@ -732,7 +758,7 @@ The badge and the label are worked out from the service's card, so they can't di
 
 **Tests** (`npm test`, `npm run test:e2e`)
 
-- **Vitest (70):**
+- **Vitest (179):**
   - JSON Patch, scopes, context envelopes (only granted, shareable,
     confirmed data), audio framing and control messages, look-alikes, CSP;
   - card signatures, manifest parsing, install preview, transcript analysis
@@ -741,8 +767,10 @@ The badge and the label are worked out from the service's card, so they can't di
   - the relay: context injection only for granted scopes, history and state
     across runs, transcripts only when enabled, one run per thread, thread
     isolation between apps, the thread freed before `RUN_FINISHED`;
-  - the A2A adapter, including interrupts and resume.
-- **Playwright (38 tests), passing in Chromium:**
+  - the A2A adapter, including interrupts and resume;
+  - the two stores and migration, who can see what, export and import rules,
+    and encryption (locked data can't be read, removed apps' rows don't open).
+- **Playwright (45 tests), in Chromium:**
   - install by URL, turning off what an app can see, removing it from the sidebar, closing dialogs;
   - Level 0 AG-UI with sign-in and an interrupt; a signed-out anonymous install;
   - Trip planner: signed card, exact consent preview, A2UI, MCP Apps widget,
@@ -756,7 +784,8 @@ The badge and the label are worked out from the service's card, so they can't di
   - the assistant: "make the browser pink", opening an app, usage;
   - demo labels: badge, AI label, suggestions through the real router, the switch;
   - a service's page colours and opening content; old replies staying hidden on load;
-  - the developer docs and their worked examples.
+  - the developer docs and their worked examples;
+  - the Your data panel, and moving a profile between browsers.
 - **Configured but not yet run:** Firefox and WebKit.
 - **Planned, not yet covered:** silent sign-in on reopen; Night Deck popup
   sign-in persisting across reloads; memory grant → revoke → gone from the

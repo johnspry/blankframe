@@ -14,7 +14,7 @@ BlankFrame is an open source, single AI interface. Web browsers serve web apps; 
 
 - The app owns its experience: its agent, its model and, if it wants, its whole interface.
 - BlankFrame owns the frame: the input bar, identity, permission prompts, microphone, local history and a BlankFrame assistant the app can't hide.
-- The person owns their data: identity, history and memory stay on their device. Apps see only what the person grants, and can never write to it.
+- The person owns their data: identity, history and memory stay on their device, encrypted. Apps see only what the person grants, and can never write to it. They can download their profile and conversations, and removing an app deletes what BlankFrame kept about it (memories stay with the person).
 
 Status: proof of concept. BlankFrame is an idea being explored in the open, not a live product: there's nowhere to publish an app yet, so when helping someone, describe how it would work and build against a local copy. Everything runs locally against mock apps and a rule-based stand-in for the person's model. No API keys are needed. BlankFrame's origin is ${origin}. @blankframe/sdk and @blankframe/blocks aren't published yet.
 
@@ -39,7 +39,7 @@ BlankFrame has one overarching agent, the BlankFrame assistant, running on a mod
 - App-hosted app, at any level: the conversation is just the app's own AI. Messages go from BlankFrame straight to it, and no other model sits between the app and the person.
 - Mode decides this, not level. A Level 2 app can use either: Calendar uses the person's model, Night Deck uses its own.
 - It's reached through the input bar, in its own conversation. Apps can't hide it and have no API to it. It can open an app and pass along the person's request (client.onIntent).
-- Memory is separate from any app's conversation. BlankFrame's own agents may read transcripts stored on the person's device, for any app, to suggest memories. The person can turn this off per app, and apps can't opt out.
+- Memory is separate from any app's conversation. If the person turns it on for an app, their agent may read that app's transcripts, stored on their device, to suggest memories. It's off until then, and apps can't opt out. (The local build has this analysis but nothing starts it yet.)
 
 ## What every app needs
 

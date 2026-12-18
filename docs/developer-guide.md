@@ -589,6 +589,13 @@ any of it unless the user grants a scope, and apps never write to it (the
 browser's own assistant may suggest memories from transcripts; the user
 approves each one).
 
+Users can also mark an item sensitive or give it an expiry date; such items
+never reach an app, whatever it has been granted.
+
+When a user removes your app, BlankFrame deletes its grants and everything it
+kept about the app, including conversations and state. If they add it again,
+it starts from nothing.
+
 ### Scopes
 
 | Scope | When asked | Gives you |
@@ -787,7 +794,9 @@ npm run test:e2e       # end-to-end flows (Playwright)
   placeholder. The switch itself stays on screen.
 - **Reset:** BlankFrame keeps everything in IndexedDB: `blankframe-vault`
   (about you), `blankframe-history` (your activity) and `blankframe`
-  (settings). Clear site data for localhost:3000 to start over.
+  (settings, account and keys). The first two are encrypted, so browser
+  developer tools won't show their contents. Clear site data for
+  localhost:3000 to start over.
 - **The mock model:** in the mock phase the "user's model" is a rule-based
   stand-in (`lib/host/model/mock.ts`) that calls tools the way a real
   provider would. Browser-hosted apps are driven by it, so phrase test
