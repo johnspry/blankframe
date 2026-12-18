@@ -459,7 +459,7 @@ describe("A service's opening", () => {
     expect(calls).toEqual([]);
   });
 
-  it("calls a browser-hosted app's tool only if it's marked read-only, and without the person's model", async () => {
+  it("calls a frame-hosted app's tool only if it's marked read-only, and without the person's model", async () => {
     const app = {
       ...installed(),
       descriptor: { ...installed().descriptor, name: "Notes" },

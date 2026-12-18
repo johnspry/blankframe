@@ -1,7 +1,7 @@
 # @blankframe/sdk
 
 The page-side SDK for BlankFrame apps: run your agent through the
-browser, ask for the user's context, use BlankFrame's microphone, take input
+frame, ask for the user's context, use BlankFrame's microphone, take input
 from the input bar, hand off to other apps. It's a thin wrapper over the MCP Apps
 `App` class from `@modelcontextprotocol/ext-apps`, and every feature checks
 whether the host offers it. The same page works as a plain fullscreen MCP App
@@ -96,7 +96,7 @@ await client.openApp("Calendar");               // { ok }; needs apps.open or th
 await client.offerHandoff({ title, text, data, targetTags: ["calendar"] });  // { started }
 await client.notify("Saved", "success");        // "info" | "success" | "warning"
 await client.sendMessage("text");               // MCP Apps ui/message
-await client.callTool("list_events", {});       // MCP Apps tools/call (browser-hosted apps)
+await client.callTool("list_events", {});       // MCP Apps tools/call (frame-hosted apps)
 
 client.onIntent((text) => { /* "open my app and …" from the user */ });
 client.onToolResult((result) => { /* a tool result for this view */ });

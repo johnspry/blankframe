@@ -177,7 +177,7 @@ test("live audio: the frame captures the mic and the app transcribes over bf-aud
   await expect(page.locator('[data-frame="mic"]')).toBeHidden();
 });
 
-test("Level 2 browser-hosted app: entry view in an opaque-origin sandbox, driven by the user's model", async ({
+test("Level 2 frame-hosted app: entry view in an opaque-origin sandbox, driven by the user's model", async ({
   page,
 }) => {
   await start(page);
@@ -196,7 +196,7 @@ test("BlankFrame assistant: settings, opening apps and usage, without touching a
 }) => {
   await start(page);
   await installAndOpen(page, "localhost:4001", "Echo");
-  await askAssistant(page, "make the browser pink");
+  await askAssistant(page, "make BlankFrame pink");
   const reply = page.getByTestId("assistant-reply");
   await expect(reply).toContainText("accent colour is now pink");
   await askAssistant(page, "close");
@@ -422,7 +422,7 @@ test("an earlier agent reply doesn't come back when the page loads", async ({
   page,
 }) => {
   await start(page);
-  await say(page, "make the browser pink");
+  await say(page, "make BlankFrame pink");
   await expect(page.getByTestId("assistant-reply")).toContainText(
     "accent colour is now pink",
   );

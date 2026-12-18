@@ -54,8 +54,8 @@ export async function connectView(
 ): Promise<() => Promise<void>> {
   const app = host.app(opts.appId);
   if (!app) throw new Error("App not installed");
-  const browserHosted = app.descriptor.mode === "browser-hosted";
-  const session = browserHosted ? host.session(app) : undefined;
+  const frameHosted = app.descriptor.mode === "frame-hosted";
+  const session = frameHosted ? host.session(app) : undefined;
   if (session) await session.connect();
 
   const bridge = new AppBridge(
@@ -66,7 +66,7 @@ export async function connectView(
       logging: {},
       updateModelContext: { text: {} },
       message: { text: {} },
-      ...(browserHosted ? { serverTools: {}, serverResources: {} } : {}),
+      ...(frameHosted ? { serverTools: {}, serverResources: {} } : {}),
       experimental: { bf: bfCapabilities(host, opts.appId) },
     } as ConstructorParameters<typeof AppBridge>[2],
     { hostContext: host.hostContext(opts.appId) as McpUiHostContext },

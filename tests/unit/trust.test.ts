@@ -95,7 +95,7 @@ describe("manifests", () => {
     });
     expect(d.scopes.runtime).toEqual(["context.memory.read:travel"]);
   });
-  it("drops model declarations from browser-hosted apps", () => {
+  it("drops model declarations from frame-hosted apps", () => {
     const d = parseMcpServerCard(
       {
         name: "n",
@@ -109,7 +109,7 @@ describe("manifests", () => {
       },
       "https://n.example/.well-known/mcp/server-card.json",
     );
-    expect(d.mode).toBe("browser-hosted");
+    expect(d.mode).toBe("frame-hosted");
     expect(d.models).toEqual([]);
   });
   it("keeps each kind of opening to the kind of app it's limited for", () => {
@@ -156,7 +156,7 @@ describe("install preview", () => {
     l2.capabilities.extensions[0].params.ui = { entry: `${ORIGIN}/app` };
     const p = await preview("trips.example", {
       fetchImpl: fetchFrom({ [CARD_URL]: l2 }),
-      hostOrigin: "https://browser.example",
+      hostOrigin: "https://frame.example",
       installedOrigins: [],
       inspect: async () => ({ csp: null }),
     });

@@ -5,7 +5,7 @@ import http from "node:http";
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 
 /** BlankFrame's origin. Tokens are issued by it, and your CSP must let it frame you. */
-export const BROWSER_ORIGIN =
+export const HOST_ORIGIN =
   process.env.BF_HOST_ORIGIN ?? "http://localhost:3000";
 
 /** Serves a Fetch-style handler on a port: `(Request) => Response`. */
@@ -53,9 +53,9 @@ export function serve(
 /** Cards are public; agent endpoints answer only BlankFrame. */
 export function cors(req: Request, isPublic = false): Record<string, string> {
   const origin = req.headers.get("origin");
-  if (!isPublic && origin !== BROWSER_ORIGIN) return {};
+  if (!isPublic && origin !== HOST_ORIGIN) return {};
   return {
-    "Access-Control-Allow-Origin": isPublic ? "*" : BROWSER_ORIGIN,
+    "Access-Control-Allow-Origin": isPublic ? "*" : HOST_ORIGIN,
     "Access-Control-Allow-Headers":
       "content-type, authorization, accept, mcp-session-id, mcp-protocol-version, last-event-id",
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -75,8 +75,8 @@ export function aboutPage(name: string, port: number, guide: string) {
 <style>body{font-family:system-ui;max-width:36rem;margin:4rem auto;padding:0 1rem;line-height:1.6;color:#222}code{background:#eee;padding:.1em .3em;border-radius:4px}</style></head>
 <body><h1>${name}</h1>
 <p>This is a BlankFrame app. It has no page of its own: BlankFrame talks to it and draws the chat.</p>
-<p><a href="${BROWSER_ORIGIN}/demo?install=${encodeURIComponent(address)}">Add it to BlankFrame</a>, or type <code>${address}</code> into BlankFrame's input bar.</p>
-<p>How it works: <a href="${BROWSER_ORIGIN}/docs/${guide}">the guide</a>.</p></body></html>`;
+<p><a href="${HOST_ORIGIN}/demo?install=${encodeURIComponent(address)}">Add it to BlankFrame</a>, or type <code>${address}</code> into BlankFrame's input bar.</p>
+<p>How it works: <a href="${HOST_ORIGIN}/docs/${guide}">the guide</a>.</p></body></html>`;
   return new Response(html, {
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
@@ -120,7 +120,7 @@ export function sse(req: Request, events: AsyncIterable<object>) {
 // #endregion sse
 
 // #region verify
-const jwks = createRemoteJWKSet(new URL(`${BROWSER_ORIGIN}/api/oidc/jwks`));
+const jwks = createRemoteJWKSet(new URL(`${HOST_ORIGIN}/api/oidc/jwks`));
 
 /**
  * Checks BlankFrame's token. `aud` must be your own origin: a token
@@ -131,7 +131,7 @@ export async function verifyToken(
   myOrigin: string,
 ): Promise<JWTPayload> {
   const { payload } = await jwtVerify(token, jwks, {
-    issuer: BROWSER_ORIGIN,
+    issuer: HOST_ORIGIN,
     audience: myOrigin,
   });
   return payload; // payload.sub identifies the user (or the install) for your app only

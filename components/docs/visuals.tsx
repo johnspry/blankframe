@@ -257,13 +257,6 @@ export function Screenshot({
 
 const COMPARISON = [
   {
-    name: "Web browser",
-    serves: "Web apps",
-    model: "None built in",
-    context: "Separate on every site",
-    open: true,
-  },
-  {
     name: "A provider’s AI app",
     serves: "One provider’s AI",
     model: "Theirs, always involved",
@@ -282,7 +275,7 @@ const COMPARISON = [
 
 export function ComparisonCards() {
   return (
-    <div className="my-6 grid gap-3 sm:grid-cols-3">
+    <div className="my-6 grid gap-3 sm:grid-cols-2">
       {COMPARISON.map((c) => (
         <section
           key={c.name}

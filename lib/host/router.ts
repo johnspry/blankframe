@@ -33,7 +33,7 @@ function namesApp(phrase: string, names: string[]) {
 }
 
 const FRAME_REQUESTS: RegExp[] = [
-  /\bmake the browser\b/i,
+  /\bmake (?:the frame|blankframe)\b/i,
   /\b(?:accent|colou?r scheme)\b/i,
   /\b(?:dark|light) (?:mode|theme)\b/i,
   /^how (?:long|much time)\b/i,

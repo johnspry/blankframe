@@ -40,7 +40,7 @@ function InstallReview() {
   const p = install!.preview!;
   const d = p.descriptor;
   const installScopes = d.scopes.install.filter((s) => !isRuntimeScope(s));
-  // Sign-in needs a browser account; without one the app gets an anonymous install identity.
+  // Sign-in needs a BlankFrame account; without one the app gets an anonymous install identity.
   const [ticked, setTicked] = useState<string[]>(
     installScopes.filter((s) => s !== "email" && (s !== "openid" || account)),
   );

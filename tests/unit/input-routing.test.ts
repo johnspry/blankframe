@@ -35,7 +35,7 @@ describe("routeInput", () => {
     ["close", "close Night Deck"],
     ["close this", "close Night Deck"],
     ["what can this app see", "what can Night Deck see"],
-    ["make the browser pink", "make the browser pink"],
+    ["make BlankFrame pink", "make BlankFrame pink"],
     ["send this to my calendar", "send this to my calendar"],
     ["trips.example", "install trips.example"],
     ["add localhost:4001", "install localhost:4001"],

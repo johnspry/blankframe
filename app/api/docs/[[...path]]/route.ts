@@ -24,7 +24,7 @@ export async function GET(
       {
         name: "BlankFrame",
         summary:
-          "A web app that hosts AI apps the way a web browser hosts websites. Apps own their agent and interface; BlankFrame owns the frame; the person owns their data.",
+          "One AI interface for any AI service. Apps own their agent and interface; BlankFrame owns the frame; the person owns their data.",
         status:
           "mock phase: runs locally, with mock apps and a rule-based stand-in for the person's model",
         hostOrigin: origin,

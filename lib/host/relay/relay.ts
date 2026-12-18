@@ -39,13 +39,13 @@ export interface RelayDeps {
   grants: GrantManager;
   getUserData: () => Promise<UserData>;
   getToken: (app: InstalledApp) => Promise<string>;
-  /** For browser-hosted apps the relay hands off to an app session instead. */
-  runBrowserHosted?: (
+  /** For frame-hosted apps the relay hands off to an app session instead. */
+  runFrameHosted?: (
     app: InstalledApp,
     input: RunAgentInput,
     signal: AbortSignal,
   ) => AsyncIterable<AgentEvent>;
-  /** A browser-hosted app's opening: calls one read-only tool, with no model. */
+  /** A frame-hosted app's opening: calls one read-only tool, with no model. */
   runOpeningTool?: (
     app: InstalledApp,
     tool: string,
@@ -362,9 +362,9 @@ export class Relay {
   ): AsyncIterable<AgentEvent> {
     const tr = app.descriptor.transport;
     if (tr.kind === "mcp") {
-      if (!this.deps.runBrowserHosted)
-        throw new Error("No app session runner for browser-hosted apps.");
-      return this.deps.runBrowserHosted(app, input, signal);
+      if (!this.deps.runFrameHosted)
+        throw new Error("No app session runner for frame-hosted apps.");
+      return this.deps.runFrameHosted(app, input, signal);
     }
     const run = tr.kind === "a2a" ? runA2a : runAgui;
     const deps = this.deps;

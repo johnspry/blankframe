@@ -7,7 +7,7 @@ an example of how building for it would work. It matches the code in this
 repository; the design behind it is in [blankframe-spec.md](blankframe-spec.md).
 Where they differ, the code and this guide describe what works today.
 
-BlankFrame is a browser for agent apps. You build the app (its agent,
+BlankFrame is one AI interface for agent apps. You build the app (its agent,
 its model, its interface); BlankFrame provides the frame around it: install,
 the user's identity and shared context, permissions, audio, a local history
 and a BlankFrame assistant. Everything an app speaks is an open standard:
@@ -48,10 +48,10 @@ Two questions decide everything else.
 | Mode | You provide | The user's model | Typical transport |
 |---|---|---|---|
 | **App-hosted** | An agent with its own model | Not involved | AG-UI or A2A |
-| **Browser-hosted** | Tools only (an MCP server) | Calls your tools | MCP (Streamable HTTP) |
+| **Frame-hosted** | Tools only (an MCP server) | Calls your tools | MCP (Streamable HTTP) |
 
 Pick app-hosted when you've tuned prompts or chosen a model and want to
-control it. BlankFrame never swaps your model. Pick browser-hosted when you
+control it. BlankFrame never swaps your model. Pick frame-hosted when you
 already have an MCP server, or your app is mostly data and actions.
 
 **How much of the screen do you draw?**
@@ -69,9 +69,9 @@ cover the useful combinations and are written to be copied:
 |---|---|---|---|---|
 | [Echo](../mocks/echo.ts) | app-hosted | 0 | AG-UI | the smallest possible agent |
 | [Trip planner](../mocks/trip.ts) | app-hosted | 1 | A2A | A2A, A2UI cards, an MCP Apps widget, a signed card |
-| [Notes](../mocks/notes.ts) | browser-hosted | 1 | MCP | an existing MCP server, with a widget |
+| [Notes](../mocks/notes.ts) | frame-hosted | 1 | MCP | an existing MCP server, with a widget |
 | [Night Deck](../mocks/deck.ts) | app-hosted | 2 | AG-UI + audio | your own full UI, shared state, live audio |
-| [Calendar](../mocks/calendar.ts) | browser-hosted | 2 | MCP | a full UI driven by the user's model |
+| [Calendar](../mocks/calendar.ts) | frame-hosted | 2 | MCP | a full UI driven by the user's model |
 
 ---
 
@@ -108,7 +108,7 @@ Users install an app by typing its address. BlankFrame looks, in order, for:
    `/.well-known/agent.json`);
 2. an MCP Server Card at `/.well-known/mcp/server-card.json`;
 3. a bare MCP endpoint, if the address has a path (for example
-   `https://notes.example/mcp`). It installs as browser-hosted, Level 1.
+   `https://notes.example/mcp`). It installs as frame-hosted, Level 1.
 
 The app's identity is the **origin the card was served from**. Grants,
 history and tokens are all tied to it.
@@ -160,7 +160,7 @@ For an AG-UI agent, leave `supportedInterfaces` empty and set
 The extension is optional (`required: false`). Without it, an Agent Card with
 a JSON-RPC interface installs as an app-hosted Level 0 A2A app.
 
-### MCP Server Card (browser-hosted apps)
+### MCP Server Card (frame-hosted apps)
 
 ```json
 {
@@ -180,14 +180,14 @@ a JSON-RPC interface installs as an app-hosted Level 0 A2A app.
 }
 ```
 
-The extension lives in `_meta` under the same URI. Browser-hosted apps can't
+The extension lives in `_meta` under the same URI. Frame-hosted apps can't
 declare `models`: the user picks the model, and BlankFrame ignores the field.
 
 ### Extension fields
 
 | Field | Values | Notes |
 |---|---|---|
-| `mode` | `app-hosted` \| `browser-hosted` | Must match the transport: MCP is browser-hosted, AG-UI and A2A are app-hosted. |
+| `mode` | `app-hosted` \| `frame-hosted` | Must match the transport: MCP is frame-hosted, AG-UI and A2A are app-hosted. |
 | `level` | `0` \| `1` \| `2` | Level 2 requires `ui.entry`. |
 | `transport` | `{ agui: url }` \| `{ a2a: true \| url }` \| `{ mcp: url }` | Agent Cards only. Relative URLs resolve against the card. |
 | `ui.entry` | `https://…` page or `ui://…` resource | Level 2 only. See [§6](#6-level-2-owning-the-whole-surface). |
@@ -196,9 +196,9 @@ declare `models`: the user picks the model, and BlankFrame ignores the field.
 | `ui.input` | object | How the input bar looks and what it suggests. See [Making the bar yours](#making-the-bar-yours). |
 | `ui.page` | `{ background, foreground, muted?, border? }` | Levels 0 and 1. Colours for the chat page. See [§4](#your-chats-colours-and-first-screen). |
 | `ui.opening` | string | Levels 0 and 1, app-hosted. Sent to your agent, unseen, when your app first opens. See [§4](#your-chats-colours-and-first-screen). |
-| `ui.openingTool` | tool name | Levels 0 and 1, browser-hosted. A read-only tool called when your app first opens. See [§4](#your-chats-colours-and-first-screen). |
+| `ui.openingTool` | tool name | Levels 0 and 1, frame-hosted. A read-only tool called when your app first opens. See [§4](#your-chats-colours-and-first-screen). |
 | `audio` | `{ input: ["stream"], formats: ["pcm16"], stream: "wss://…" }` | See [§9](#9-live-audio). |
-| `auth.oidc` | `none` \| `preferred` \| `required` | Whether you want the user's browser sign-in. See [§7](#7-identity-and-tokens). |
+| `auth.oidc` | `none` \| `preferred` \| `required` | Whether you want the user's BlankFrame sign-in. See [§7](#7-identity-and-tokens). |
 | `auth.ownAccounts` | boolean | You also have your own sign-in. Shown to the user at install. |
 | `models` | `[{ provider, model }]` | App-hosted only. Informational. The install screen just says the app uses its own AI. |
 | `scopes.install` | scopes | Asked for at install. The user can untick each one. |
@@ -270,7 +270,7 @@ history per `contextId`, which is BlankFrame's thread id. Stream back
 `StreamResponse` objects: `message`, `task`, `statusUpdate` or
 `artifactUpdate`. Granted user context arrives in
 `message.metadata["bf-context"]`. Echo the JSON-RPC `id` you were sent; the
-browser rejects frames that don't match.
+frame rejects replies that don't match.
 
 ### Asking the user a question (interrupts)
 
@@ -313,7 +313,7 @@ to `ui` in your card. They work at Levels 0 and 1:
 - **`opening`** (app-hosted) is sent to your agent as a user message when your
   app first opens, up to 200 characters. The person doesn't see it, but they see
   your reply.
-- **`openingTool`** (browser-hosted) names a tool to call, with no arguments,
+- **`openingTool`** (frame-hosted) names a tool to call, with no arguments,
   when your app first opens. Its widget appears in the chat. Mark the tool
   read-only with `annotations: { readOnlyHint: true }`, or it won't be called.
   The person's model isn't involved, so this costs them nothing.
@@ -364,7 +364,7 @@ The renderer validates messages strictly: an unknown property value
 Your own HTML, in a sandboxed frame with an opaque origin: good when you need
 full control of a piece of UI (a map, a chart, a player).
 
-- **MCP (browser-hosted):** register a tool with `_meta.ui.resourceUri`
+- **MCP (frame-hosted):** register a tool with `_meta.ui.resourceUri`
   pointing at a `ui://` resource with MIME type `text/html;profile=mcp-app`.
   When the user's model calls the tool, BlankFrame renders the resource and
   sends it the tool input and result. Use `registerAppTool` and
@@ -408,7 +408,7 @@ one interface into the next with no reload.
 | `ui.entry` | Served from | Frame sandbox | Use when |
 |---|---|---|---|
 | `https://your.app/…` | Your origin | `allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox` | App-hosted apps; you need your own storage, cookies or popup sign-in |
-| `ui://…` MCP resource | Your MCP server | `allow-scripts allow-forms` (opaque origin) | Browser-hosted apps; everything goes through the bridge |
+| `ui://…` MCP resource | Your MCP server | `allow-scripts allow-forms` (opaque origin) | Frame-hosted apps; everything goes through the bridge |
 
 For a `ui://` entry, mark the resource with `_meta: { ui: { entry: true } }`,
 or name it in the card's `ui.entry`. Link your tools to it with
@@ -431,7 +431,7 @@ Night Deck's header, as an example:
 ```text
 default-src 'self'; connect-src 'self' https://agent.deck.example wss://agent.deck.example;
 frame-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline';
-frame-ancestors https://browser.example
+frame-ancestors https://frame.example
 ```
 
 This is what lets a user trust that your page talks only to the servers your
@@ -463,7 +463,7 @@ const { threadId } = await client.agent.run({ messages: [{ role: "user", content
 
 Runs go through BlankFrame, not straight to your server, so the user gets
 local history, granted context reaches your agent and the frame can show
-what's happening. For browser-hosted apps the same call runs the **user's**
+what's happening. For frame-hosted apps the same call runs the **user's**
 model with your MCP tools.
 
 One run per thread at a time. Start the next turn once you've seen
@@ -529,8 +529,8 @@ when your page runs in other MCP Apps hosts.
 ### Shared state
 
 AG-UI apps can keep state BlankFrame remembers per thread: emit
-`STATE_SNAPSHOT` (whole state) or `STATE_DELTA` (RFC 6902 JSON Patch). The
-browser applies them, and sends the latest state back as `state` on the next
+`STATE_SNAPSHOT` (whole state) or `STATE_DELTA` (RFC 6902 JSON Patch).
+BlankFrame applies them, and sends the latest state back as `state` on the next
 run, so your agent stays stateless. Night Deck uses this for its tempo and
 track. It also keeps a copy per thread on its server, because runs from its
 own page and from the input bar can arrive on different threads.
@@ -566,8 +566,8 @@ Keys are at BlankFrame's JWKS. In the mock phase that's
 ```ts
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const jwks = createRemoteJWKSet(new URL(`${BROWSER_ORIGIN}/api/oidc/jwks`));
-const { payload } = await jwtVerify(token, jwks, { issuer: BROWSER_ORIGIN, audience: MY_ORIGIN });
+const jwks = createRemoteJWKSet(new URL(`${HOST_ORIGIN}/api/oidc/jwks`));
+const { payload } = await jwtVerify(token, jwks, { issuer: HOST_ORIGIN, audience: MY_ORIGIN });
 ```
 
 The `sub` is enough to key your own user records. **Users can't be linked
@@ -586,7 +586,7 @@ phase.
 
 Users keep a profile, preferences and a memory in BlankFrame. Apps never see
 any of it unless the user grants a scope, and apps never write to it (the
-browser's own assistant may suggest memories from transcripts; the user
+user's BlankFrame assistant may suggest memories from transcripts; the user
 approves each one).
 
 Users can also mark an item sensitive or give it an expiry date; such items
@@ -768,7 +768,7 @@ aren't BlankFrame won't offer them.
 ## 11. Testing locally
 
 ```bash
-npm run dev:all        # browser on :3000, mock apps on :4001–:4006, examples on :5101–:5104
+npm run dev:all        # BlankFrame on :3000, mock apps on :4001–:4006, examples on :5101–:5104
 ```
 
 ```bash
@@ -799,7 +799,7 @@ npm run test:e2e       # end-to-end flows (Playwright)
   localhost:3000 to start over.
 - **The mock model:** in the mock phase the "user's model" is a rule-based
   stand-in (`lib/host/model/mock.ts`) that calls tools the way a real
-  provider would. Browser-hosted apps are driven by it, so phrase test
+  provider would. Frame-hosted apps are driven by it, so phrase test
   messages the way its rules expect (for example "note: buy milk" or
   "add Dentist on 2027-05-01"). To call any of your own tools directly,
   send `/tool_name {"arg": "value"}` (the JSON is optional).

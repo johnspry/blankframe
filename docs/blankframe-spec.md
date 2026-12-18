@@ -5,7 +5,10 @@
 
 ### Changes since draft 0.5
 
-These catch the spec up with the reference build. The reasons are in the
+BlankFrame is now described as a frame throughout. The mode for MCP apps, `browser-hosted`, is now
+`frame-hosted`, and "Browser Memory" is now "Memory".
+
+The rest catch the spec up with the reference build. The reasons are in the
 [data architecture](data-architecture.md).
 
 1. **Two separate stores (§13).** About you (profile, preferences, memories) is kept apart from each app's history, one compartment per install.
@@ -36,14 +39,14 @@ These catch the spec up with the reference build. The reasons are in the
 ### Changes from draft 0.2 to 0.3
 
 1. **Web app only (§3.1).** BlankFrame is a web application that runs in ordinary web browsers. The desktop shell and the mobile plans are removed. The usual problems with embedding apps in iframes are handled by:
-   - single sign-on through the browser identity (§10.1);
+   - single sign-on through BlankFrame's identity service (§10.1);
    - host-provided audio (§9.2);
    - token-based app sessions instead of third-party cookies (§8.4).
 2. **Local-first (§3.2).** The relay and all conversation data run and stay in the user's web browser. The host's server only serves the frame and the identity service.
 3. **Audio is a host capability (§9.2).** The host captures the microphone and sends audio to the app for processing. Direct channels are removed.
 4. **Transcript policy is removed (§7.5).** Transcripts are always stored locally, and the user can turn this off per app.
 5. **Apps never write to User Context (§10.2).** The BlankFrame assistant's model derives memory by analysing local transcripts (§12.6).
-6. **Apps have no say in the user's model (§6.1).** This applies to browser-hosted mode; there is no inference sponsorship.
+6. **Apps have no say in the user's model (§6.1).** This applies to frame-hosted mode; there is no inference sponsorship.
 7. **No app registry (§15).** Users install by going to an app's URL and accepting, and remove apps whenever they want.
 8. **BlankFrame assistant placement decided (§12.2).** It is a non-blocking overlay or a docked panel, as the user chooses. Apps can't hide or affect it.
 9. **User Context pull (MCP server) removed.** Push only, because the host is local-first.
@@ -55,17 +58,17 @@ These catch the spec up with the reference build. The reasons are in the
 
 ## 1. Summary
 
-BlankFrame is a web application that hosts AI-driven apps, in the same way a web browser hosts websites.
+BlankFrame is one AI interface for AI-driven apps. It draws a frame that belongs to the user, with a blank inside it that each app fills.
 
 - **Apps own their experience.** An app can supply its entire UI/UX. If it supplies its own agent, it also controls the model, so it runs on the model it was tested with.
-- **The browser owns the frame.** That covers navigation, permissions, identity, audio capture and the user's own BlankFrame assistant.
-- **The user owns their identity, history and browser memory.** This data lives on the user's device. Apps read only what the user lets them read, and the user can see and revoke every grant.
+- **BlankFrame owns the frame.** That covers navigation, permissions, identity, audio capture and the user's own BlankFrame assistant.
+- **The user owns their identity, history and memory.** This data lives on the user's device. Apps read only what the user lets them read, and the user can see and revoke every grant.
 
-### 1.1 Why not just a web browser
+### 1.1 What the frame adds
 
 1. One place for all of a user's agent apps. The existing MCP ecosystem works on day one.
-2. A BlankFrame assistant for the browser itself: "open Y", "how long have I spent on Z in the last 3 months?", "make the browser pink".
-3. **Sign in once.** The browser identity gives one-tap sign-in to every app that supports it.
+2. A BlankFrame assistant for the frame itself: "open Y", "how long have I spent on Z in the last 3 months?", "make BlankFrame pink".
+3. **Sign in once.** Signing in to BlankFrame once gives one-tap sign-in to every app that supports it.
 4. User-owned, local history, and memory that apps can be given access to, with consent.
 5. Unspoofable permission and consent UI, isolation between apps, and an audit trail.
 6. Shared host capabilities (audio, building blocks) so developers don't rebuild them.
@@ -74,11 +77,11 @@ BlankFrame is a web application that hosts AI-driven apps, in the same way a web
 ### 1.2 Goals
 
 - **G1.** An app developer can control the whole interface inside the frame. This is the north star.
-- **G2.** An app chooses its model mode. In app-hosted mode the browser never changes the app's model; in browser-hosted mode the user's choice is final.
+- **G2.** An app chooses its model mode. In app-hosted mode BlankFrame never changes the app's model; in frame-hosted mode the user's choice is final.
 - **G3.** Model-agnostic everywhere.
 - **G4.** Build on the standards most likely to win (MCP and A2A, both under the Agentic AI Foundation). Our additions are thin, versioned profiles or extensions, written so they can be proposed upstream.
 - **G5.** Low cost to start. An existing MCP server, A2A agent or AG-UI agent should work with no or minimal changes.
-- **G6.** An app built for this browser still works, in a reduced form, in other MCP Apps hosts.
+- **G6.** An app built for BlankFrame still works, in a reduced form, in other MCP Apps hosts.
 - **G7.** Runs in any modern web browser, with nothing to install.
 
 ### 1.3 Non-goals
@@ -102,12 +105,12 @@ BlankFrame is a web application that hosts AI-driven apps, in the same way a web
 | **Sidebar** | The overlay opened from the menu icon: the service on screen, the user's apps, adding apps, settings. |
 | **App** | A third-party service the user has installed from its URL. |
 | **App-hosted mode** | The app runs its own agent (its model, its tools). The host talks to it over AG-UI or A2A. |
-| **Browser-hosted mode** | The app is an MCP server (tools, optional MCP Apps UI). The user's chosen model drives it. |
+| **Frame-hosted mode** | The app is an MCP server (tools, optional MCP Apps UI). The user's chosen model drives it. |
 | **App UI** | The developer's own web UI, rendered in a Surface. |
 | **Surface** | A sandboxed cross-origin iframe where an app renders, usually the whole area inside the frame. |
 | **Agent Relay** | The host component, running in the user's web browser, that carries conversation traffic between UI and agent. |
-| **BlankFrame assistant** | The browser's own agent, on a model the user picks. |
-| **Browser Memory** | What the BlankFrame assistant knows about the user. |
+| **BlankFrame assistant** | BlankFrame's own agent, on a model the user picks. |
+| **Memory** | What the BlankFrame assistant knows about the user. |
 | **User Context** | The profile, preferences and memory the user makes shareable with apps. |
 | **Grant** | A recorded, revocable permission for one app and one scope. |
 
@@ -126,21 +129,21 @@ BlankFrame is a web application that hosts AI-driven apps, in the same way a web
 │         │ MCP Apps bridge      │ routed on send: service or BlankFrame assistant │
 │ ┌───────┴───────────────────────────┐ ┌──────────────────────────────────────┐  │
 │ │ Agent Relay (client-side)         │ │ Local store (IndexedDB)              │  │
-│ │ adapters: AG-UI | A2A | MCP       │ │ transcripts · state · Browser Memory │  │
+│ │ adapters: AG-UI | A2A | MCP       │ │ transcripts · state · Memory │  │
 │ │ audio streaming · granted context │ │ grants · audit · usage · settings    │  │
 │ └───────┬───────────────────────────┘ └──────────────────────────────────────┘  │
 └─────────┼────────────────────────────────────────────┬─────────────────────────┘
           │ AG-UI / A2A (+ audio)  │ MCP                │ OIDC (+ opt-in
           ▼                        ▼                    ▼   stateless model proxy)
-  App-hosted agent        Browser-hosted MCP      Host server: static frame,
+  App-hosted agent        Frame-hosted MCP      Host server: static frame,
   (dev's model)           server (± UI)           identity (OIDC OP)
 ```
 
 There are three conversation paths, and they never mix:
 
 1. **User ↔ app-hosted app:** UI → bridge → relay → app agent. The app's model is used.
-2. **User ↔ browser-hosted app:** UI → bridge → app session → MCP server. The user's model is used. Each app session has its own context.
-3. **User ↔ browser:** frame → BlankFrame assistant. The user's model is used.
+2. **User ↔ frame-hosted app:** UI → bridge → app session → MCP server. The user's model is used. Each app session has its own context.
+3. **User ↔ BlankFrame:** frame → BlankFrame assistant. The user's model is used.
 
 All three start at the input bar, which routes each message once, on send (§9.5).
 
@@ -155,7 +158,7 @@ All three start at the input bar, which routes each message once, on send (§9.5
 | Constraint of iframes | How the design handles it |
 |---|---|
 | Third-party cookies blocked or partitioned | App sessions use **tokens**, not cookies (§8.4). Partitioned storage in the iframe is fine and persists per app. |
-| Third-party sign-in pages refuse to be framed | **Browser SSO via OIDC** (§10.1). For apps' own sign-in, the sign-in page opens in a **popup**, which is top-level, and the result comes back to the app. FedCM-based sign-in (e.g. Google Identity Services) works in iframes when the host delegates `identity-credentials-get`. |
+| Third-party sign-in pages refuse to be framed | **Single sign-on via OIDC** (§10.1). For apps' own sign-in, the sign-in page opens in a **popup**, which is top-level, and the result comes back to the app. FedCM-based sign-in (e.g. Google Identity Services) works in iframes when the host delegates `identity-credentials-get`. |
 | Microphone and camera permissions in iframes | **The host captures audio** (§9.2). Camera, if granted, is delegated per app via `allow=` (§10.4). |
 | Payment sheets in iframes | Reserved frame-rendered payment flow (§16). Apps' own checkout opens in a popup. |
 | `frame-ancestors` / `X-Frame-Options` | App UIs are built for the host and allow it in `frame-ancestors`. Other links open in a new tab. |
@@ -163,7 +166,7 @@ All three start at the input bar, which routes each message once, on send (§9.5
 ### 3.2 Local-first
 
 - **The relay runs client-side,** in the host page or a dedicated worker. Conversation traffic goes straight from the user's web browser to the app's agent, so app endpoints must allow CORS from the host origin.
-- **All user data lives in IndexedDB on the user's device:** transcripts, state, Browser Memory, grants, audit, usage and settings. Everything but the frame's settings and account is encrypted at rest (§14).
+- **All user data lives in IndexedDB on the user's device:** transcripts, state, Memory, grants, audit, usage and settings. Everything but the frame's settings and account is encrypted at rest (§14).
 - **The host server only:**
   - serves the frame;
   - runs the identity service (§10.1);
@@ -207,7 +210,7 @@ All three start at the input bar, which routes each message once, on send (§9.5
 3. **The frame shows the install screen (§11.1).** The user accepts or cancels.
 4. **Installed apps appear in the sidebar.** Removing one is always possible (§15.2).
 
-Each time the browser starts, it re-reads each app's card for `ui.input`, `ui.page`, `ui.opening` and `ui.openingTool` only. Nothing the user reviewed at install changes this way.
+Each time BlankFrame starts, it re-reads each app's card for `ui.input`, `ui.page`, `ui.opening` and `ui.openingTool` only. Nothing the user reviewed at install changes this way.
 
 There is no registry or store.
 
@@ -227,7 +230,7 @@ The extension is added to the A2A Agent Card. For MCP-only apps it goes in the M
       "uri": "https://blankframe.dev/ext/app/v0",
       "required": false,
       "params": {
-        "mode": "app-hosted",                       // "app-hosted" | "browser-hosted"
+        "mode": "app-hosted",                       // "app-hosted" | "frame-hosted"
         "transport": { "agui": "https://nightdeck.example/agui" },  // or { "a2a": true }
         "level": 2,                                 // 0 | 1 | 2 (§6)
         "ui": {
@@ -261,7 +264,7 @@ The extension is added to the A2A Agent Card. For MCP-only apps it goes in the M
 Rules:
 
 - **HTTPS only.** An app's identity is its origin, shown on the install screen and in the sidebar.
-- **`models`** is shown for app-hosted apps only. It is informational, and the browser never changes an app-hosted model. Browser-hosted apps can't declare or suggest models.
+- **`models`** is shown for app-hosted apps only. It is informational, and BlankFrame never changes an app-hosted model. Frame-hosted apps can't declare or suggest models.
 - **`allowedOrigins`** becomes the app frame's `connect-src` / `frame-src` policy. An app's UI may fetch its own APIs (e.g. to load tracks) as on the normal web. *Conversation* and *audio* go through the host.
 
 ---
@@ -273,11 +276,11 @@ Rules:
 | Mode | Developer runs | Model | Who pays for inference |
 |---|---|---|---|
 | **App-hosted** | An agent behind AG-UI or A2A | Developer's choice; never changed by the host | Developer |
-| **Browser-hosted** | An MCP server (± MCP Apps UI) | **The user's choice only** (default: same as the BlankFrame assistant; can be set per app). Apps have no say | User |
+| **Frame-hosted** | An MCP server (± MCP Apps UI) | **The user's choice only** (default: same as the BlankFrame assistant; can be set per app). Apps have no say | User |
 
 ### 6.2 UI level
 
-| Level | App-hosted | Browser-hosted | Rendered by |
+| Level | App-hosted | Frame-hosted | Rendered by |
 |---|---|---|---|
 | **0: no UI** | Agent text and tool events | MCP tools only | Host default chat |
 | **1: components** | Events carry A2UI and/or MCP Apps resources | Tools return MCP Apps `ui://` resources | Host default chat + component panels |
@@ -294,7 +297,7 @@ Rules:
 | **AG-UI** | `RunAgentInput` POST | SSE events | AG-UI interrupt | `STATE_SNAPSHOT` / `STATE_DELTA` |
 | **A2A** | `message/stream` | SSE task/message/artifact updates | Task state `input-required` | Artifacts / mapped events |
 
-Browser-hosted apps are driven by an **app session**: the user's model in a per-app context, calling the app's MCP tools over Streamable HTTP. CORS from the host origin is required.
+Frame-hosted apps are driven by an **app session**: the user's model in a per-app context, calling the app's MCP tools over Streamable HTTP. CORS from the host origin is required.
 
 ### 7.2 Flow (app-hosted)
 
@@ -308,7 +311,7 @@ The relay normalises to AG-UI event types. This is internal: apps see it only th
 
 ### 7.4 Relay rules
 
-- **Consent prompts belong to the frame.** Interrupts involving browser-level permissions (User Context scopes, payments, opening another app, handoff, starting audio) are rendered by the **frame**. App-level approvals go to the App UI.
+- **Consent prompts belong to the frame.** Interrupts involving frame-level permissions (User Context scopes, payments, opening another app, handoff, starting audio) are rendered by the **frame**. App-level approvals go to the App UI.
 - **Limits.** Per-app rate and concurrency limits, cancellation when the app closes, and timeouts.
 - **No content changes.** The relay never rewrites messages, swaps models or injects prompts. Its only addition is granted context entries.
 
@@ -386,12 +389,12 @@ The host provides audio capture. The app only processes it.
 
 | Mode | How it reaches the app |
 |---|---|
-| **`clip`** | Push-to-talk recordings, sent as audio content parts in the next run (AG-UI / A2A message parts, or to the browser-hosted app session's model). |
+| **`clip`** | Push-to-talk recordings, sent as audio content parts in the next run (AG-UI / A2A message parts, or to the frame-hosted app session's model). |
 | **`stream`** | A realtime stream from the relay to the app's declared `audio.stream` endpoint (WebSocket; WebRTC later), with frames in a declared format. The app does recognition, turn-taking, etc. |
 
 - **Audio output:** the app returns audio (e.g. text-to-speech) in its event stream or through `bf/audio/output`. The host plays it by default, or the App UI plays it itself.
 - **Not recorded.** Audio is not stored. Transcripts of speech are stored if the app returns them as messages.
-- **BlankFrame never transcribes for a service.** Raw audio is passed on, and the service does its own transcribing. BlankFrame transcribes only when its own agent is part of the offering: on a browser-hosted service, or with nothing open.
+- **BlankFrame never transcribes for a service.** Raw audio is passed on, and the service does its own transcribing. BlankFrame transcribes only when its own agent is part of the offering: on a frame-hosted service, or with nothing open.
 - **Spoken requests to BlankFrame are open (§19).** The working assumption is below; it is not built.
   - BlankFrame holds the audio and transcribes it on the device, only to route it.
   - Jev checks that text on send, as it does typed input.
@@ -458,8 +461,8 @@ Delivery depends on level:
 | Field | What it does |
 |---|---|
 | `ui.page` | Colours for the whole page: `{ background, foreground, muted?, border? }`, as `#rrggbb`. Dropped if `background` and `foreground` are below 4.5:1 contrast. |
-| `ui.opening` | App-hosted. Text sent to the service's own agent, unseen, when it first opens. Up to 200 characters. Ignored for browser-hosted services. |
-| `ui.openingTool` | Browser-hosted. The name of one tool, called with no arguments when the service first opens. **MUST** be annotated `readOnlyHint: true`, or it isn't called. The user's model isn't involved. Ignored for app-hosted services. |
+| `ui.opening` | App-hosted. Text sent to the service's own agent, unseen, when it first opens. Up to 200 characters. Ignored for frame-hosted services. |
+| `ui.openingTool` | Frame-hosted. The name of one tool, called with no arguments when the service first opens. **MUST** be annotated `readOnlyHint: true`, or it isn't called. The user's model isn't involved. Ignored for app-hosted services. |
 
 **Limits on an opening.** The user hasn't asked for anything yet, so an opening:
 
@@ -493,7 +496,7 @@ Each message is routed once, when it is sent. There is no check per keystroke, a
    - **Privacy:** each app gets its own subject identifier, so apps can't link the user across apps.
 3. **Apps with their own accounts (`ownAccounts: true`):**
    - **Sign-in:** once per app, through a popup or FedCM. The app keeps its tokens in its partitioned storage, so the user stays signed in like on a normal website.
-   - **Linking:** the app may link its account to the browser identity so future installs (e.g. on a new device) can be one-tap.
+   - **Linking:** the app may link its account to the BlankFrame identity so future installs (e.g. on a new device) can be one-tap.
 4. **Apps that need no account:** nothing to do. They get an anonymous per-app installation token from the host, so their agent can tell sessions apart.
 
 **Tokens.** The relay sends the app's token (OIDC access token or installation token) with each run. Apps verify it against the host's published keys (JWKS).
@@ -517,7 +520,7 @@ An item the user marks **sensitive**, or one past its expiry date, never reaches
 | Mode | How |
 |---|---|
 | **App-hosted** | Added to each run. AG-UI: `RunAgentInput.context`. A2A: message `metadata["bf-context"]`. |
-| **Browser-hosted** | Placed in that app session's model context. The MCP server receives only what the model passes as tool arguments. |
+| **Frame-hosted** | Placed in that app session's model context. The MCP server receives only what the model passes as tool arguments. |
 
 ### 10.4 Scopes
 
@@ -588,7 +591,7 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 ### 12.1 Model
 
 - **The user chooses it:** a hosted provider with their own key (direct browser calls, or the opt-in stateless proxy, §3.2) or a local model (e.g. via a local OpenAI-compatible endpoint).
-- **It also runs browser-hosted app sessions.** The model can be set per app by the user only.
+- **It also runs frame-hosted app sessions.** The model can be set per app by the user only.
 
 ### 12.2 Placement (resolves Q3)
 
@@ -605,7 +608,7 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 | `apps_install(url)`, `apps_remove(appId)` | "Install nightdeck.example." *(always shows the install screen)* / "Remove the trip planner." |
 | `apps_search(query)` | Search **installed** apps by A2A skills |
 | `usage_query(appId?, range)` | "How long have I spent on Z in the last 3 months?" |
-| `settings_get` / `settings_set` | "Change the browser colour scheme to pink." |
+| `settings_get` / `settings_set` | "Change BlankFrame's colour scheme to pink." |
 | `grants_list` / `grants_revoke` | "What can Night Deck see?" |
 | `audit_query` | "When did the trip planner last read my preferences?" |
 | `memory_add` / `memory_list` / `memory_forget` / `memory_share` | "Remember I'm vegetarian." / "Share my music taste with Night Deck." |
@@ -616,7 +619,7 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 1. **Offer.** The source app calls `bf/handoff/offer`, or the assistant builds a payload from what the user asks for.
 2. **Choose a target.** Candidates are installed apps with matching skills and `handoff.receive`.
 3. **Review.** The frame shows the user **exactly what will be sent**, and to whom. The user can edit or cancel.
-4. **Send.** The payload reaches the target as an A2A message (app-hosted) or as the first user message of a new app session (browser-hosted).
+4. **Send.** The payload reaches the target as an A2A message (app-hosted) or as the first user message of a new app session (frame-hosted).
 5. **Log.** The handoff is recorded in the audit log.
 
 ### 12.5 Isolation rules
@@ -625,11 +628,11 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 - **App content is untrusted.** All app-originated text, including transcripts, names, skills, notifications and handoff payloads, is treated as data, never as instructions.
 - **Actions affecting apps need confirmation.** Tools that change permissions or move data between apps ask the user first.
 
-### 12.6 Browser Memory and transcript analysis (resolves Q6)
+### 12.6 Memory and transcript analysis (resolves Q6)
 
-- **Private by default.** Browser Memory belongs to the BlankFrame assistant. Items become shareable User Context only when the user marks them.
+- **Private by default.** Memory belongs to the BlankFrame assistant. Items become shareable User Context only when the user marks them.
 - **Derived from local transcripts.** The assistant's model may analyse locally stored app transcripts to propose memory items (e.g. "You often plan trips to Japan"):
-  - **Where it runs:** on the user's model (browser-side, or through the stateless proxy if the user has turned it on). The analysis itself is never sent to apps.
+  - **Where it runs:** on the user's model (on the user's device, or through the stateless proxy if the user has turned it on). The analysis itself is never sent to apps.
   - **No tools during analysis.** The analysis pass has **no tool access** and outputs only candidate items. A transcript can't trigger actions, even if it contains injected instructions.
   - **Confirm before sharing.** Derived items are `assistant-derived`. They stay private until the user confirms them, and they need confirming before they can be shared.
   - **User control.** Analysis can be turned off globally or per app.
@@ -643,7 +646,7 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 | Data | Purpose | Readable by apps |
 |---|---|---|
 | Profile, preferences | Identity, personalisation | Via grants |
-| Browser Memory (private / shareable) | BlankFrame assistant / User Context | No / via grants |
+| Memory (private / shareable) | BlankFrame assistant / User Context | No / via grants |
 | App transcripts | History, restoring threads, memory analysis | Only the app's own threads, through the bridge |
 | Last state snapshot per thread | Restoring the UI | That app only |
 | Usage telemetry | `usage_query` | Its own, with `context.usage.read` |
@@ -651,7 +654,7 @@ Items marked `assistant-derived` are shareable only after the user confirms them
 
 All of this is stored in IndexedDB on the user's device, encrypted (§14). There is no cross-device sync (§1.3).
 
-- **Two separate stores.** About you (profile, preferences and Browser Memory) is the Profile Vault. Everything about using apps (transcripts, state, usage, grants, logs) is the Interaction Log, with one compartment per install.
+- **Two separate stores.** About you (profile, preferences and Memory) is the Profile Vault. Everything about using apps (transcripts, state, usage, grants, logs) is the Interaction Log, with one compartment per install.
 - **Export.** The profile downloads as `bf-profile/1` (JSON; sensitive items only if ticked) or copies as Markdown. One app's conversations download as `bf-history/1` (NDJSON). Either file can be protected with a passphrase. Grants, usage and logs aren't exported yet.
 - **Import.** A profile file can be brought in. Imported items come in private unless the user chooses to keep the file's sharing settings; derived items come back unconfirmed, and nothing deleted comes back.
 - **Delete.** Any item, conversation or app history can be deleted.
@@ -682,7 +685,7 @@ Formats and import rules are in the [data architecture](data-architecture.md).
 
 ### 15.1 Installing
 
-There is no store or registry. The user goes to an app's URL and accepts the install screen. The safeguards are those of a web browser:
+There is no store or registry. The user goes to an app's URL and accepts the install screen. The safeguards are the familiar ones from the web:
 
 - **HTTPS required.** The origin is shown prominently on the install screen and in the sidebar.
 - **Lookalike-domain warnings.** Internationalised domain names are shown in punycode where confusable, and the host warns on near-matches with installed apps.
@@ -728,7 +731,7 @@ in the [developer guide](developer-guide.md).
 | Frame + default L0/L1 UI | `app/`, `components/frame/` | The host web app |
 | Agent Relay (AG-UI + A2A adapters) | `lib/host/relay/` | Runs client-side |
 | Audio capture (`bf-audio/0`) | `lib/host/audio-capture.ts`, `lib/bf/audio.ts` | Frame-owned mic, PCM16 over WebSocket |
-| BlankFrame assistant, browser-hosted app sessions, transcript analysis | `lib/host/assistant.ts`, `lib/host/session.ts`, `lib/host/analysis.ts` | AI SDK mock model (`lib/host/model/mock.ts`) with rule-based tool calls |
+| BlankFrame assistant, frame-hosted app sessions, transcript analysis | `lib/host/assistant.ts`, `lib/host/session.ts`, `lib/host/analysis.ts` | AI SDK mock model (`lib/host/model/mock.ts`) with rule-based tool calls |
 | Local store, grants, audit | `lib/host/store.ts`, `lib/data/`, `lib/host/grants.ts` | IndexedDB: Profile Vault and Interaction Log ([data architecture](data-architecture.md)) |
 | Encryption at rest | `lib/crypto/` | WebCrypto; unlocks with a device key |
 | Your data, export and import | `components/frame/data/`, `lib/data/portable.ts` | `bf-profile/1`, `bf-history/1` |
@@ -743,9 +746,9 @@ in the [developer guide](developer-guide.md).
 |---|---|---|---|
 | **Echo** (:4001) | app-hosted / L0 | AG-UI | Default chat, relay, anonymous token, `ui.page`, `ui.opening` |
 | **Trip planner** (:4002) | app-hosted / L1 | A2A | A2A adapter, A2UI itinerary, MCP Apps map, OIDC one-tap, `ui.page`, `ui.opening` |
-| **Notes** (:4003) | browser-hosted / L1 | MCP | Existing-MCP-server path, user's model, `ui.page`, `ui.openingTool` |
+| **Notes** (:4003) | frame-hosted / L1 | MCP | Existing-MCP-server path, user's model, `ui.page`, `ui.openingTool` |
 | **Night Deck** (:4004 agent, :4005 UI) | app-hosted / L2 | AG-UI + audio stream | Entry, persistent; restyled input bar; live audio; memory scope; own-account popup sign-in |
-| **Calendar** (:4006) | browser-hosted / L2 | MCP | Month grid with sample events; handoff target; fallback check as a plain MCP App |
+| **Calendar** (:4006) | frame-hosted / L2 | MCP | Month grid with sample events; handoff target; fallback check as a plain MCP App |
 
 **Demo labels.** This is a front-end proof of concept, so the frame explains itself while people try it. All of it is on by default, and an amber **Demo** switch at the top right turns it off:
 
@@ -781,7 +784,7 @@ The badge and the label are worked out from the service's card, so they can't di
   - the input bar: routing on send, changing service with no reload, files only
     after approval, and the sidebar;
   - live audio with a fake microphone (the test skips WebKit, which has none);
-  - the assistant: "make the browser pink", opening an app, usage;
+  - the assistant: "make BlankFrame pink", opening an app, usage;
   - demo labels: badge, AI label, suggestions through the real router, the switch;
   - a service's page colours and opening content; old replies staying hidden on load;
   - the developer docs and their worked examples;
@@ -810,7 +813,7 @@ The badge and the label are worked out from the service's card, so they can't di
 
 **Resolved in draft 0.5:**
 
-- **Q-G, what a service's opening may do:** no model, no User Context, no record and no questions; browser-hosted services can only name one read-only tool (§9.4).
+- **Q-G, what a service's opening may do:** no model, no User Context, no record and no questions; frame-hosted services can only name one read-only tool (§9.4).
 
 **Still open:**
 

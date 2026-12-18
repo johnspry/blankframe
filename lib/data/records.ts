@@ -164,7 +164,7 @@ export interface InstallInfo {
   analysisEnabled: boolean;
   /** Required. Checked at install. */
   signature: SignatureStatus;
-  /** Browser-hosted apps only: the user's per-app model choice. @default absent (the user's model) */
+  /** Frame-hosted apps only: the user's per-app model choice. @default absent (the user's model) */
   modelOverride?: string;
   /** Anonymous per-install subject, for apps that need no account. @default a random UUID */
   installSubject: string;

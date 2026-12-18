@@ -3,6 +3,7 @@
 // older interface, so the host, relay and grants didn't have to change.
 
 import type { MemoryItem, Preference, Profile } from "@/lib/bf/context";
+import type { AppDescriptor } from "@/lib/bf/manifest";
 import type {
   AuditEntry,
   Grant,
@@ -214,11 +215,18 @@ export function retentionFor(
   return current && current.kind !== "off" ? current : DEFAULT_RETENTION;
 }
 
+/** Installs saved before draft 0.6 call frame-hosted apps "browser-hosted". */
+function currentNames(d: AppDescriptor): AppDescriptor {
+  return (d.mode as string) === "browser-hosted"
+    ? { ...d, mode: "frame-hosted" }
+    : d;
+}
+
 export function appFromCompartment(c: Compartment): InstalledApp | undefined {
   if (!c.install || c.removedAt) return undefined;
   return {
     id: c.appId,
-    descriptor: c.install.descriptor,
+    descriptor: currentNames(c.install.descriptor),
     installedAt: c.installedAt,
     transcriptsEnabled: c.retention.kind !== "off",
     analysisEnabled: c.install.analysisEnabled,

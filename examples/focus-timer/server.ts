@@ -9,7 +9,7 @@ import path from "node:path";
 import { WebSocketServer } from "ws";
 import { bundle } from "../_lib/bundle";
 import {
-  BROWSER_ORIGIN,
+  HOST_ORIGIN,
   json,
   lastUserText,
   preflight,
@@ -72,7 +72,7 @@ const CSP = [
   `connect-src 'self' ws://localhost:${PORT}`,
   "frame-src 'none'",
   "style-src 'self' 'unsafe-inline'",
-  `frame-ancestors ${BROWSER_ORIGIN}`,
+  `frame-ancestors ${HOST_ORIGIN}`,
 ].join("; ");
 // #endregion csp
 
@@ -179,7 +179,7 @@ const wss = new WebSocketServer({
 });
 
 wss.on("connection", (ws, req) => {
-  if (req.headers.origin !== BROWSER_ORIGIN) return ws.close(1008, "origin");
+  if (req.headers.origin !== HOST_ORIGIN) return ws.close(1008, "origin");
   let verified = false;
   let frames = 0;
   const send = (m: object) => ws.send(JSON.stringify(m));

@@ -101,7 +101,10 @@ function assistantDecision(c: Ctx): Decision | undefined {
   }
   if (has("settings_set")) {
     const accent = ACCENTS.find((a) => new RegExp(`\\b${a}\\b`, "i").test(u));
-    if (accent && /(colou?r|theme|scheme|make the browser|accent)/i.test(u)) {
+    if (
+      accent &&
+      /(colou?r|theme|scheme|make (?:the frame|blankframe)|accent)/i.test(u)
+    ) {
       return { tool: "settings_set", args: { key: "accent", value: accent } };
     }
     if (/\b(dark|light) (mode|theme)\b/i.test(u)) {
@@ -169,7 +172,7 @@ function assistantDecision(c: Ctx): Decision | undefined {
   return undefined;
 }
 
-// --- Browser-hosted app sessions (spec §6.1) --------------------------------
+// --- Frame-hosted app sessions (spec §6.1) --------------------------------
 function appSessionDecision(c: Ctx): Decision | undefined {
   const u = c.lastUser;
   const has = (t: string) => c.toolNames.has(t);
@@ -281,7 +284,7 @@ export function decide(role: MockRole, c: Ctx): Decision {
   if (d) return d;
   if (role === "assistant") {
     return {
-      text: "I look after the browser itself: opening and installing apps, usage, settings, permissions, memory and sending things between apps. Try “open Night Deck” or “make the browser pink”.",
+      text: "I look after BlankFrame itself: opening and installing apps, usage, settings, permissions, memory and sending things between apps. Try “open Night Deck” or “make BlankFrame pink”.",
     };
   }
   return {

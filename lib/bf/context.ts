@@ -51,7 +51,7 @@ export interface UserData {
   memory: MemoryItem[];
 }
 
-/** An item may leave the browser only if it is shareable and, when derived, confirmed. */
+/** An item may leave the frame only if it is shareable and, when derived, confirmed. */
 export function isShareable(item: MemoryItem): boolean {
   return item.shareable && (item.source === "user-stated" || item.confirmed);
 }
@@ -121,7 +121,7 @@ export function buildContextEntries(grantedScopes: string[], data: UserData) {
   return entries;
 }
 
-/** The same context as plain text, for a browser-hosted app session's model. */
+/** The same context as plain text, for a frame-hosted app session's model. */
 export function contextAsSystemText(
   entries: { description: string; value: string }[],
 ): string {

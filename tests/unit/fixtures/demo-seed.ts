@@ -169,7 +169,7 @@ thread(
   "With your agent",
   "2026-12-05T18:00:00Z",
   [
-    ["user", "make the browser pink"],
+    ["user", "make BlankFrame pink"],
     ["assistant", "Done. Your accent colour is now pink."],
     ["user", "how long have I spent in Night Deck this month?"],
     ["assistant", "About 4 hours 20 minutes, across 6 sessions."],

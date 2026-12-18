@@ -1,4 +1,4 @@
-// Browser-hosted app sessions (spec §6.1, §7.1). The app is an MCP server;
+// Frame-hosted app sessions (spec §6.1, §7.1). The app is an MCP server;
 // the user's model drives its tools in a context of its own. The session
 // never sees the BlankFrame assistant's conversation or private memory, only
 // the User Context this app was granted.

@@ -15,6 +15,7 @@ import {
 } from "@/lib/bf/audio";
 import { lookalikeWarnings, displayHost } from "@/lib/bf/lookalike";
 import { checkAppCsp } from "@/lib/bf/csp";
+import { appFromCompartment } from "@/lib/data/legacy";
 import { userData } from "./helpers";
 
 describe("applyPatch (RFC 6902)", () => {
@@ -182,7 +183,7 @@ describe("look-alike origins", () => {
 });
 
 describe("app CSP check", () => {
-  const host = "https://browser.example";
+  const host = "https://frame.example";
   const app = "https://deck.example";
   const good = `default-src 'self'; connect-src 'self' https://api.deck.example wss://api.deck.example; frame-src 'none'; frame-ancestors ${host}`;
   it("accepts a policy no broader than the declared origins", () => {
@@ -205,5 +206,17 @@ describe("app CSP check", () => {
         host,
       ).ok,
     ).toBe(false);
+  });
+});
+
+describe("installs saved under the old mode name", () => {
+  it("reads browser-hosted as frame-hosted", () => {
+    const app = appFromCompartment({
+      appId: "https://notes.example",
+      installedAt: "2026-01-01T00:00:00.000Z",
+      retention: { kind: "forever" },
+      install: { descriptor: { mode: "browser-hosted" } },
+    } as unknown as Parameters<typeof appFromCompartment>[0]);
+    expect(app?.descriptor.mode).toBe("frame-hosted");
   });
 });

@@ -1,4 +1,4 @@
-// Calendar — browser-hosted, Level 2, MCP (spec §18). The whole surface is a
+// Calendar — frame-hosted, Level 2, MCP (spec §18). The whole surface is a
 // persistent MCP Apps entry view; the user's model drives the tools; it can
 // receive handoffs (e.g. a trip itinerary) from other apps.
 

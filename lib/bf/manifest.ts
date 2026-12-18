@@ -1,5 +1,5 @@
 // App description (spec §5): an A2A v1.0 Agent Card carrying the
-// `blankframe` extension, or an MCP Server Card for browser-hosted apps.
+// `blankframe` extension, or an MCP Server Card for frame-hosted apps.
 
 import {
   sanitiseInputConfig,
@@ -13,7 +13,7 @@ export const AGENT_CARD_PATH = "/.well-known/agent-card.json";
 export const LEGACY_AGENT_CARD_PATH = "/.well-known/agent.json";
 export const MCP_SERVER_CARD_PATH = "/.well-known/mcp/server-card.json";
 
-export type ModelMode = "app-hosted" | "browser-hosted";
+export type ModelMode = "app-hosted" | "frame-hosted";
 export type UiLevel = 0 | 1 | 2;
 
 export type AppTransport =
@@ -35,7 +35,7 @@ export interface AppExtensionParams {
     page?: PageTheme;
     /** App-hosted: sent to the service's own agent, unseen, when it first opens. */
     opening?: string;
-    /** Browser-hosted: a read-only tool to call when it first opens. The person's model isn't involved. */
+    /** Frame-hosted: a read-only tool to call when it first opens. The person's model isn't involved. */
     openingTool?: string;
   };
   audio?: {
@@ -209,7 +209,7 @@ function normaliseCommon(
           ? ext.ui.opening.slice(0, 200)
           : undefined,
       openingTool:
-        mode === "browser-hosted" &&
+        mode === "frame-hosted" &&
         typeof ext?.ui?.openingTool === "string" &&
         /^[\w.-]{1,128}$/.test(ext.ui.openingTool)
           ? ext.ui.openingTool
@@ -227,7 +227,7 @@ function normaliseCommon(
       oidc: ext?.auth?.oidc ?? "none",
       ownAccounts: Boolean(ext?.auth?.ownAccounts),
     },
-    // Browser-hosted apps have no say in the model (spec §6.1), so their
+    // Frame-hosted apps have no say in the model (spec §6.1), so their
     // declarations are dropped rather than shown.
     models:
       mode === "app-hosted" && Array.isArray(ext?.models) ? ext.models : [],
@@ -271,7 +271,7 @@ export function parseAgentCard(card: unknown, cardUrl: string): AppDescriptor {
     transport = { kind: "a2a", url: resolveUrl(url, cardUrl) };
   } else {
     throw new ManifestError(
-      "The Agent Card names no endpoint the browser can talk to.",
+      "The Agent Card names no endpoint BlankFrame can talk to.",
     );
   }
   for (const u of [transport.url]) {
@@ -279,7 +279,7 @@ export function parseAgentCard(card: unknown, cardUrl: string): AppDescriptor {
       throw new ManifestError("App endpoints must use HTTPS.");
   }
   const mode: ModelMode =
-    transport.kind === "mcp" ? "browser-hosted" : "app-hosted";
+    transport.kind === "mcp" ? "frame-hosted" : "app-hosted";
   const desc = normaliseCommon(c, cardUrl, ext, transport, { mode, level: 0 });
   if (desc.mode !== mode) {
     throw new ManifestError(
@@ -319,9 +319,9 @@ export function parseMcpServerCard(
   return normaliseCommon(
     { ...c, name: asString(c.title) || asString(c.name) },
     cardUrl,
-    ext ? { ...ext, mode: "browser-hosted" } : undefined,
+    ext ? { ...ext, mode: "frame-hosted" } : undefined,
     { kind: "mcp", url },
-    { mode: "browser-hosted", level: 1 },
+    { mode: "frame-hosted", level: 1 },
   );
 }
 
@@ -337,7 +337,7 @@ export function describeBareMcpEndpoint(
     url,
     undefined,
     { kind: "mcp", url },
-    { mode: "browser-hosted", level: 1 },
+    { mode: "frame-hosted", level: 1 },
   );
 }
 

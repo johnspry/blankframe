@@ -41,7 +41,7 @@ export interface InstalledApp {
   transcriptsEnabled: boolean;
   analysisEnabled: boolean;
   signature: SignatureStatus;
-  /** Browser-hosted apps only: the user's per-app model choice (spec §12.1). */
+  /** Frame-hosted apps only: the user's per-app model choice (spec §12.1). */
   modelOverride?: string;
   /** Anonymous per-install subject, for apps that need no account (spec §10.1). */
   installSubject: string;

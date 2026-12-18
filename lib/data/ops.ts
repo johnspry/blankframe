@@ -233,7 +233,7 @@ function editRecord(snap: Snap, id: string, edit: RecordEdit): Snap {
 }
 
 /**
- * Can this item leave the browser at all? Shareable, confirmed, not
+ * Can this item leave the frame at all? Shareable, confirmed, not
  * sensitive, not expired and not deleted. This is the record's key of the two;
  * the app's grant is the other.
  */

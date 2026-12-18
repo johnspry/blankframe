@@ -103,7 +103,7 @@ export default function Reference() {
             "MCP Server Card, for tools run by the person’s model",
           ],
           [
-            "<browser>/api/oidc/jwks",
+            "<blankframe>/api/oidc/jwks",
             "BlankFrame’s public keys, for checking tokens",
           ],
         ]}
@@ -119,7 +119,7 @@ export default function Reference() {
         rows={[
           [
             "mode",
-            "app-hosted (you run the agent) or browser-hosted (the person’s model runs your MCP tools)",
+            "app-hosted (you run the agent) or frame-hosted (the person’s model runs your MCP tools)",
           ],
           ["level", "0 chat, 1 chat with cards, 2 your own page"],
           ["transport", '{ agui: "/agui" } or an A2A interface'],
@@ -138,7 +138,7 @@ export default function Reference() {
           ],
           [
             "ui.openingTool",
-            "Levels 0 and 1, browser-hosted: a read-only tool called when your app first opens",
+            "Levels 0 and 1, frame-hosted: a read-only tool called when your app first opens",
           ],
           ["scopes", "{ install: [...], runtime: [...] }"],
           [
@@ -166,7 +166,7 @@ export default function Reference() {
           ["npm run dev:all", "BlankFrame, its demo apps and these examples"],
           [
             "/tool_name {json}",
-            "In a browser-hosted app’s chat: call one of your MCP tools directly",
+            "In a frame-hosted app’s chat: call one of your MCP tools directly",
           ],
           [
             "Demo switch, top right",

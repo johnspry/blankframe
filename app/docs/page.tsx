@@ -148,10 +148,9 @@ export default function DocsHome() {
         </li>
       </ul>
 
-      <h2>Not another web browser</h2>
+      <h2>One frame for every service</h2>
       <p>
-        Browsers serve web apps. People are moving to a single AI interface, in
-        their browser or as a desktop app. This is the open source one.
+        People are moving to a single AI interface. This is the open source one.
       </p>
       <ComparisonCards />
 
@@ -189,18 +188,18 @@ export default function DocsHome() {
             IndexedDB, apart from your history with each service. Both are
             encrypted, and each service’s history has its own key, destroyed
             when you remove it. A service asks for a scope, such as
-            <code>context.memory.read:music</code>, and the browser shows
-            exactly what would be shared. You choose once, or until you turn it
-            off. Services can read what you grant, but never write to it. The
-            data model, the encryption and its limits, and the export formats
-            are described in <code>docs/data-architecture.md</code>.
+            <code>context.memory.read:music</code>, and BlankFrame shows exactly
+            what would be shared. You choose once, or until you turn it off.
+            Services can read what you grant, but never write to it. The data
+            model, the encryption and its limits, and the export formats are
+            described in <code>docs/data-architecture.md</code>.
           </p>
         </More>
 
         <More title="Which protocols each choice uses">
           <p>
             <strong>The person’s agent:</strong> your service is an MCP server,
-            and the agent runs in the browser (browser-hosted).{" "}
+            and the agent runs in the frame (frame-hosted).{" "}
             <strong>Your own AI:</strong> BlankFrame relays the conversation to
             your agent over AG-UI or A2A (app-hosted). <strong>Cards</strong>{" "}
             are MCP Apps or A2UI, and a page that draws everything is an MCP App

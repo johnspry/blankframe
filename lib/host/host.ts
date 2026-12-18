@@ -225,7 +225,7 @@ export class Host {
       grants: this.grants,
       getUserData: () => this.userData(),
       getToken: (app) => this.token(app),
-      runBrowserHosted: (app, input, signal) =>
+      runFrameHosted: (app, input, signal) =>
         this.session(app).run(input, signal),
       runOpeningTool: (app, tool, input, signal) =>
         this.session(app).runOpeningTool(tool, input, signal),

@@ -2,7 +2,7 @@
 
 **Status:** worked through one phase at a time. **Phases 1, 2 and 3 are built** (0.7); Phases 4–6 are proposals.
 **Date:** 2026-12-10
-**Relates to:** spec §3.2 (local-first), §7.5 (transcripts), §10 (User Context), §11 (grants and audit), §12.6 (Browser Memory), §13 (user-owned data).
+**Relates to:** spec §3.2 (local-first), §7.5 (transcripts), §10 (User Context), §11 (grants and audit), §12.6 (Memory), §13 (user-owned data).
 
 ## How to read this
 
@@ -561,7 +561,7 @@ Promise 4 reads as everyday use on more than one device, not only restoring afte
 | Purpose | Proposed |
 |---|---|
 | BlankFrame assistant | Private memories too, but only topics relevant to the request. Not the whole vault. |
-| Browser-hosted app session | Only what that app has been granted. Same as today. For apps, see the ceiling and optional trimming in [sharing-model.md](sharing-model.md). |
+| Frame-hosted app session | Only what that app has been granted. Same as today. For apps, see the ceiling and optional trimming in [sharing-model.md](sharing-model.md). |
 | Transcript analysis | Only the transcript being analysed. No vault records. |
 
 **5.2 Who marks memories as sensitive.**

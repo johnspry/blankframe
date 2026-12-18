@@ -1,4 +1,4 @@
-// Notes — browser-hosted, Level 1, a plain MCP server (spec §18). The user's
+// Notes — frame-hosted, Level 1, a plain MCP server (spec §18). The user's
 // model drives it; `list_notes` returns a standard MCP Apps widget. Nothing
 // here is BlankFrame specific except the optional server-card extension.
 
